@@ -6,13 +6,13 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parent
 
-CARD_W, CARD_H = 724, 240
+CARD_W, CARD_H = 716, 240
 COL_W = 230
 SPACING = 8
-PAD = 9
-PROV_PAD_X, PROV_PAD_Y = 9, 7
-HEADER_H = 14
-DIAL = 96
+PAD = 5
+PROV_PAD_X, PROV_PAD_Y = 9, 4
+HEADER_H = 15
+DIAL = 76
 BLUE = "#4a90ff"
 BLUE_DIM = "rgba(110,168,255,0.60)"
 NEEDLE_AMBER = "#fab054"
@@ -25,8 +25,8 @@ AMBER = "#ffc46b"
 MONO = "monospace"
 SANS = "'Noto Sans CJK SC', 'DengXian', sans-serif"
 LOGO_H = 36
-WHALE_FIELD_H = 28
-WHALE_BASE_TOP = 5
+WHALE_FIELD_H = 32
+WHALE_BASE_TOP = 3
 WHALE_TAIL_SWING = 4
 WHALE_JUMP = 5
 
@@ -94,15 +94,30 @@ def dial(cx, cy, ratio, time_left, needle):
     parts = ['<g>']
     parts.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" '
                  f'stroke="rgba(240,240,241,0.10)" stroke-width="7"/>')
-    start = -math.pi / 2
-    end = start + math.tau * ratio
-    x1, y1 = cx + math.cos(start) * r, cy + math.sin(start) * r
-    x2, y2 = cx + math.cos(end) * r, cy + math.sin(end) * r
-    large = 1 if ratio > 0.5 else 0
-    parts.append(f'<path d="M {x1:.2f} {y1:.2f} A {r} {r} 0 {large} 1 {x2:.2f} {y2:.2f}" '
-                 f'fill="none" stroke="{BLUE}" stroke-width="7" stroke-linecap="round"/>')
-    parts.append(f'<circle cx="{x2:.2f}" cy="{y2:.2f}" r="3" fill="{BLUE}"/>')
-    a = -math.pi / 2 + math.tau * (1 - time_left)
+    # Blue outer arc = window time progress.
+    elapsed = 1 - time_left
+    if elapsed > 0:
+        start = -math.pi / 2
+        end = start + math.tau * elapsed
+        large = 1 if elapsed > 0.5 else 0
+        x1, y1 = cx + math.cos(start) * r, cy + math.sin(start) * r
+        x2, y2 = cx + math.cos(end) * r, cy + math.sin(end) * r
+        parts.append(f'<path d="M {x1:.2f} {y1:.2f} A {r} {r} 0 {large} 1 {x2:.2f} {y2:.2f}" '
+                     f'fill="none" stroke="{BLUE}" stroke-width="7" stroke-linecap="round"/>')
+        parts.append(f'<circle cx="{x2:.2f}" cy="{y2:.2f}" r="3" fill="{BLUE}"/>')
+    # Used quota = coloured sector + needle, so its share is easy to read.
+    used_end = -math.pi / 2 + math.tau * ratio
+    if ratio > 0:
+        ux1, uy1 = cx, cy
+        ux2 = cx + math.cos(-math.pi / 2) * (r - 5)
+        uy2 = cy + math.sin(-math.pi / 2) * (r - 5)
+        ux3 = cx + math.cos(used_end) * (r - 5)
+        uy3 = cy + math.sin(used_end) * (r - 5)
+        large = 1 if ratio > 0.5 else 0
+        parts.append(f'<path d="M {ux1:.2f} {uy1:.2f} L {ux2:.2f} {uy2:.2f} '
+                     f'A {r - 5} {r - 5} 0 {large} 1 {ux3:.2f} {uy3:.2f} Z" '
+                     f'fill="{needle}" fill-opacity="0.28"/>')
+    a = used_end
     dx, dy = math.cos(a), math.sin(a)
     px, py = -dy, dx
     tip, base_half, tip_half = r - 3, 3.0, 0.5
@@ -193,11 +208,11 @@ def kimi_blob(x, y, phase=0.0):
 def led(x_right, center_y, value, color, glow):
     panel_w = 86
     px = x_right - panel_w
-    top = center_y - 12
+    top = center_y - 14
     return "\n".join([
-        f'<rect x="{px:.1f}" y="{top}" width="{panel_w}" height="24" rx="5" '
+        f'<rect x="{px:.1f}" y="{top}" width="{panel_w}" height="28" rx="5" '
         f'fill="rgba(6,10,9,0.55)"/>',
-        text(px + panel_w - 9, center_y + 5, value, 15, color, MONO, "700", "end", glow),
+        text(px + panel_w - 9, center_y + 6, value, 16, color, MONO, "700", "end", glow),
     ])
 
 
@@ -276,38 +291,37 @@ def build(phase=0.0):
         parts.append(f'<rect x="{col_x}" y="{col_y}" width="{COL_W}" height="{content_h}" rx="12" '
                      f'fill="rgba(255,255,255,0.045)" stroke="rgba(255,255,255,0.07)"/>')
         name_x = col_x + PROV_PAD_X
-        parts.append(text(name_x, col_y + PROV_PAD_Y + 9, name, 11, FG, SANS, "600"))
-        parts.append(text(col_x + COL_W - PROV_PAD_X, col_y + PROV_PAD_Y + 9, status, 8.5,
+        parts.append(text(name_x, col_y + PROV_PAD_Y + 11, name, 12, FG, SANS, "600"))
+        parts.append(text(col_x + COL_W - PROV_PAD_X, col_y + PROV_PAD_Y + 11, status, 9,
                           "rgba(240,240,241,0.65)", SANS, "400", "end"))
         inner_x = col_x + PROV_PAD_X
         inner_w = COL_W - 2 * PROV_PAD_X
-        cloud_y = col_y + PROV_PAD_Y + HEADER_H + 6
-        cloud_h = content_h - PROV_PAD_Y * 2 - HEADER_H - 6
+        cloud_y = col_y + PROV_PAD_Y + HEADER_H + 3
+        cloud_h = content_h - PROV_PAD_Y * 2 - HEADER_H - 3
 
         if index == 0:
-            row_w = DIAL * 2 + 6
-            row_x = inner_x + (inner_w - row_w) / 2
-            dial_block = DIAL + 2 + 22 + 2 + 15 + 2 + 12
+            col_w = inner_w / 2
+            dial_block = DIAL + 2 + 30 + 2 + 22 + 2 + 15
             parts.append(kimi_blob(inner_x, cloud_y, phase))
-            dial_top = cloud_y + LOGO_H + 6 + max(0, (cloud_h - LOGO_H - 6 - dial_block) / 2)
+            dial_top = cloud_y + max(0, (cloud_h - dial_block) / 2 + 6)
             for i, (ratio, left, needle, tag, reset, glow) in enumerate([
                     (0.64, 0.42, NEEDLE_AMBER, "5H", "8/19 13:48 重置", "glow-amber"),
                     (0.38, 0.61, NEEDLE_TEAL, "7D", "12/7 09:00 重置", "glow-teal")]):
-                cx = row_x + i * (DIAL + 6) + DIAL / 2
+                cx = inner_x + i * col_w + col_w / 2
                 parts.append(dial(cx, dial_top + DIAL / 2, ratio, left, needle))
                 parts.append(
-                    f'<text x="{cx:.1f}" y="{dial_top + DIAL + 19:.1f}" text-anchor="middle" '
-                    f'filter="url(#glow-blue)">'
-                    f'<tspan font-family="{SANS}" font-size="8" fill="rgba(110,168,255,0.62)">已用 </tspan>'
-                    f'<tspan font-family="{MONO}" font-size="19" font-weight="700" fill="{BLUE}">'
+                    f'<text x="{cx:.1f}" y="{dial_top + DIAL + 26:.1f}" text-anchor="middle" '
+                    f'filter="url(#{glow})">'
+                    f'<tspan font-family="{SANS}" font-size="11" fill="rgba(110,168,255,0.62)">已用 </tspan>'
+                    f'<tspan font-family="{MONO}" font-size="24" font-weight="700" fill="{needle}">'
                     f'{round(ratio * 100)}%</tspan></text>')
                 parts.append(
-                    f'<text x="{cx:.1f}" y="{dial_top + DIAL + 34:.1f}" text-anchor="middle" '
-                    f'filter="url(#{glow})">'
-                    f'<tspan font-family="{SANS}" font-size="8" fill="rgba(110,168,255,0.62)">时间余 </tspan>'
-                    f'<tspan font-family="{MONO}" font-size="12" font-weight="700" fill="{needle}">'
+                    f'<text x="{cx:.1f}" y="{dial_top + DIAL + 48:.1f}" text-anchor="middle" '
+                    f'filter="url(#glow-blue)">'
+                    f'<tspan font-family="{SANS}" font-size="11" fill="rgba(110,168,255,0.62)">时间余 </tspan>'
+                    f'<tspan font-family="{MONO}" font-size="16" font-weight="700" fill="{BLUE}">'
                     f'{round(left * 100)}%</tspan></text>')
-                parts.append(text(cx, dial_top + DIAL + 47, f"{tag} · {reset}", 8,
+                parts.append(text(cx, dial_top + DIAL + 64, f"{tag} {reset}", 10,
                                   "rgba(240,240,241,0.55)", MONO, "400", "middle"))
         elif index == 1:
             pad_x, pad_y = 9, 7
@@ -318,9 +332,9 @@ def build(phase=0.0):
                          f'width="36" height="14" rx="6" fill="none" '
                          f'stroke="rgba(120,170,255,0.5)"/>')
             parts.append(text(pill_x + 18, pill_y + 10.5, "CNY",
-                              8, "rgba(150,190,255,0.95)", MONO, "700", "middle"))
-            card_y = cloud_y + LOGO_H + 6
-            card_h = cloud_h - LOGO_H - 6
+                              9, "rgba(150,190,255,0.95)", MONO, "700", "middle"))
+            card_y = cloud_y + LOGO_H + 2
+            card_h = cloud_h - LOGO_H - 2
             parts.append(f'<rect x="{inner_x}" y="{card_y}" width="{inner_w}" height="{card_h}" '
                          f'rx="10" fill="rgba(255,255,255,0.03)"/>')
             rows_top = card_y + pad_y
@@ -332,7 +346,7 @@ def build(phase=0.0):
                 cy = rows_top + row_h * i + row_h / 2
                 parts.append(f'<rect x="{inner_x + pad_x}" y="{cy - 3.5}" width="7" height="7" '
                              f'rx="3.5" fill="{color}"/>')
-                parts.append(text(inner_x + pad_x + 13, cy + 4, title, 12,
+                parts.append(text(inner_x + pad_x + 13, cy + 4, title, 13,
                                   "rgba(240,240,241,0.85)", SANS, "600"))
                 parts.append(led(inner_x + inner_w - pad_x, cy, value, color, glow))
         else:

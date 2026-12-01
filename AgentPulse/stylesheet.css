@@ -10,7 +10,7 @@
 }
 
 .agent-pulse-content {
-    padding: 9px;
+    padding: 5px;
 }
 
 .agent-pulse-providers {
@@ -21,7 +21,7 @@
     background-color: rgba(255, 255, 255, 0.045);
     border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 12px;
-    padding: 7px 9px;
+    padding: 4px 9px;
 }
 
 .agent-pulse-light .agent-pulse-provider {
@@ -30,17 +30,17 @@
 }
 
 .agent-pulse-provider-header {
-    padding-bottom: 1px;
+    padding-bottom: 0;
 }
 
 .agent-pulse-provider-name {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 650;
 }
 
 .agent-pulse-status {
     color: rgba(240, 240, 241, 0.65);
-    font-size: 8.5px;
+    font-size: 9px;
 }
 
 .agent-pulse-light .agent-pulse-status {
@@ -56,13 +56,13 @@
 }
 
 .agent-pulse-dial-row {
-    padding: 2px 0;
+    padding: 0;
 }
 
 .agent-pulse-dial-number {
     color: rgb(74, 144, 255);
     font-family: monospace;
-    font-size: 19px;
+    font-size: 24px;
     font-weight: 700;
     text-shadow: 0 0 8px rgba(74, 144, 255, 0.40);
 }
@@ -74,7 +74,7 @@
 
 .agent-pulse-dial-caption-small {
     color: rgba(110, 168, 255, 0.62);
-    font-size: 8px;
+    font-size: 11px;
 }
 
 .agent-pulse-light .agent-pulse-dial-caption-small {
@@ -83,14 +83,14 @@
 
 .agent-pulse-dial-time {
     font-family: monospace;
-    font-size: 12px;
+    font-size: 16px;
     font-weight: 700;
 }
 
 .agent-pulse-kimi-reset {
     color: rgba(240, 240, 241, 0.55);
     font-family: monospace;
-    font-size: 8px;
+    font-size: 10px;
 }
 
 .agent-pulse-light .agent-pulse-kimi-reset {
@@ -101,9 +101,23 @@
     color: rgba(46, 106, 224, 0.60);
 }
 
+.agent-pulse-extra-windows {
+    padding-top: 1px;
+}
+
+.agent-pulse-extra-window {
+    color: rgba(240, 240, 241, 0.52);
+    font-family: monospace;
+    font-size: 9px;
+}
+
+.agent-pulse-light .agent-pulse-extra-window {
+    color: rgba(32, 33, 36, 0.55);
+}
+
 .agent-pulse-muted {
     color: rgba(240, 240, 241, 0.58);
-    font-size: 9px;
+    font-size: 10px;
 }
 
 .agent-pulse-light .agent-pulse-muted {
@@ -123,7 +137,7 @@
 .agent-pulse-detail,
 .agent-pulse-detail-strong {
     color: rgba(240, 240, 241, 0.70);
-    font-size: 9.5px;
+    font-size: 10px;
 }
 
 .agent-pulse-detail-strong {
@@ -137,7 +151,7 @@
 
 .agent-pulse-quota-percent {
     color: rgba(240, 240, 241, 0.78);
-    font-size: 9.5px;
+    font-size: 10px;
     font-weight: 600;
 }
 
@@ -171,6 +185,10 @@
     padding: 7px 9px;
 }
 
+.agent-pulse-retro-card-compact {
+    padding: 4px 7px;
+}
+
 .agent-pulse-light .agent-pulse-retro-card {
     background-color: rgba(0, 0, 0, 0.03);
 }
@@ -183,9 +201,21 @@
     border: 1px solid rgba(120, 170, 255, 0.5);
     border-radius: 6px;
     color: rgba(150, 190, 255, 0.95);
-    font-size: 8px;
+    font-size: 9px;
     font-weight: 700;
     padding: 0 5px;
+}
+
+.agent-pulse-currency-cell {
+    border: 1px solid rgba(120, 170, 255, 0.5);
+    border-radius: 6px;
+    padding: 0 5px;
+}
+
+.agent-pulse-currency-text {
+    color: rgba(150, 190, 255, 0.95);
+    font-size: 9px;
+    font-weight: 700;
 }
 
 .agent-pulse-light .agent-pulse-currency {
@@ -193,10 +223,22 @@
     color: rgba(46, 106, 224, 0.95);
 }
 
+.agent-pulse-light .agent-pulse-currency-cell {
+    border-color: rgba(46, 106, 224, 0.45);
+}
+
+.agent-pulse-light .agent-pulse-currency-text {
+    color: rgba(46, 106, 224, 0.95);
+}
+
 .agent-pulse-retro-label {
     color: rgba(240, 240, 241, 0.85);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
+}
+
+.agent-pulse-retro-label-compact {
+    font-size: 12px;
 }
 
 .agent-pulse-light .agent-pulse-retro-label {
@@ -207,16 +249,26 @@
     border-radius: 4px;
 }
 
-.agent-pulse-retro-number {
+.agent-pulse-retro-number-box {
     background-color: rgba(6, 10, 9, 0.55);
     border-radius: 5px;
+    padding: 2px 8px;
+}
+
+.agent-pulse-retro-number-box-compact {
+    padding: 1px 4px;
+}
+
+.agent-pulse-retro-number {
     color: #8cffb0;
     font-family: monospace;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
-    padding: 2px 8px;
-    text-align: right;
     text-shadow: 0 0 6px rgba(140, 255, 176, 0.45);
+}
+
+.agent-pulse-retro-number-compact {
+    font-size: 13px;
 }
 
 .agent-pulse-retro-number.agent-pulse-retro-spent {
@@ -229,13 +281,13 @@
 }
 
 .agent-pulse-gauge-number {
-    font-size: 17px;
+    font-size: 18px;
     font-weight: 700;
 }
 
 .agent-pulse-gauge-caption {
     color: rgba(240, 240, 241, 0.56);
-    font-size: 8.5px;
+    font-size: 9px;
 }
 
 .agent-pulse-light .agent-pulse-gauge-caption {
@@ -243,7 +295,7 @@
 }
 
 .agent-pulse-metric-heading {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 650;
 }
 

@@ -7,6 +7,11 @@
     <key name="position-y" type="i"><default>-1</default><range min="-1" max="100000"/><summary>Card Y position</summary></key>
     <key name="card-width" type="i"><default>230</default><range min="210" max="480"/><summary>Card width</summary></key>
     <key name="card-height" type="i"><default>240</default><range min="210" max="520"/><summary>Card height</summary></key>
+    <key name="kimi-dial-size" type="i"><default>76</default><range min="48" max="120"/><summary>Kimi dial size</summary></key>
+    <key name="kimi-dial-gap" type="i"><default>8</default><range min="0" max="30"/><summary>Gap between Kimi dials</summary></key>
+    <key name="kimi-dial-font" type="i"><default>100</default><range min="70" max="160"/><summary>Kimi dial font scale percent</summary></key>
+    <key name="deepseek-value-font" type="i"><default>16</default><range min="10" max="30"/><summary>DeepSeek value font size</summary></key>
+    <key name="deepseek-value-width" type="i"><default>86</default><range min="50" max="140"/><summary>DeepSeek value box width</summary></key>
     <key name="theme" type="s"><default>'system'</default><choices><choice value="system"/><choice value="dark"/><choice value="light"/></choices><summary>Card color theme</summary></key>
     <key name="opacity" type="d"><default>0.88</default><range min="0.55" max="1.0"/><summary>Card background opacity</summary></key>
     <key name="refresh-seconds" type="i"><default>60</default><range min="30" max="3600"/><summary>Cloud refresh interval</summary></key>

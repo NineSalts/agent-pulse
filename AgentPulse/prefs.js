@@ -89,6 +89,23 @@ export default class AgentPulsePreferences extends ExtensionPreferences {
         spinRow(appearance, settings, 'position-y', '垂直位置（-1 为右上自动定位）', -1, 10000, 1);
         page.add(appearance);
 
+        const kimiDial = new Adw.PreferencesGroup({
+            title: 'Kimi 仪表',
+            description: '调整双仪表的直径、间距和字号，修改后立即生效，无需重新登录。',
+        });
+        spinRow(kimiDial, settings, 'kimi-dial-size', '仪表直径', 48, 120, 2);
+        spinRow(kimiDial, settings, 'kimi-dial-gap', '两个仪表间距', 0, 30, 1);
+        spinRow(kimiDial, settings, 'kimi-dial-font', '字号（%）', 70, 160, 5);
+        page.add(kimiDial);
+
+        const deepseekValues = new Adw.PreferencesGroup({
+            title: 'DeepSeek 数字',
+            description: '调整右侧余额数字的字号和数字框宽度，修改后立即生效。',
+        });
+        spinRow(deepseekValues, settings, 'deepseek-value-font', '数字字号', 10, 30, 1);
+        spinRow(deepseekValues, settings, 'deepseek-value-width', '数字框宽度', 50, 140, 2);
+        page.add(deepseekValues);
+
         const updates = new Adw.PreferencesGroup({
             title: '远程更新策略',
             description: '只读取远程套餐与余额，不扫描本地文件。卡片不包含刷新按钮，仅按此间隔自动更新。',
@@ -279,7 +296,7 @@ export default class AgentPulsePreferences extends ExtensionPreferences {
         textRow(interaction, '点击切换置顶',
             '单击卡片在“置顶”（浮于所有窗口之上，边框高亮）与“桌面层”（位于壁纸之上、窗口之下）之间切换，状态会持久化；指针事件被卡片完整拦截，不会触发 Desktop Cube 等扩展的桌面拖拽。');
         textRow(interaction, '仪表读法',
-            'Kimi 仪表上方是像素小团子形象；双圆环仪表：蓝色圆环弧度为已用额度（圆头收尾带端点光点），琥珀／青绿经典仪表指针（锥形针身 + 轴心圆帽）指示时间进度，环下依次为已用百分比、与指针同色的“时间余xx%”和统一格式的重置时间。DeepSeek 以像素鲸鱼徽标、加大中文标签（同色指示点 + 等宽数字框）和复古绿光数码字展示充值余额、赠送余额与当日估算消费，金额统一两位小数。');
+            'Kimi 面板顶部左侧是像素小团子形象；双圆环仪表：蓝色外圈弧度表示窗口时间进度（圆头收尾带端点光点），琥珀／青绿经典仪表指针（锥形针身 + 轴心圆帽）与同色扇形面积表示已用额度，环下依次为指针色的已用百分比、蓝色的“时间余xx%”和“5H/7D M/D HH:MM”重置时间。DeepSeek 以像素鲸鱼徽标、加大中文标签（同色指示点 + 等宽数字框）和复古绿光数码字展示充值余额、赠送余额与当日估算消费，金额统一两位小数。');
         page.add(interaction);
         window.add(page);
     }

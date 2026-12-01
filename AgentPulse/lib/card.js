@@ -2,6 +2,7 @@ import Cairo from 'cairo';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -12,11 +13,15 @@ const MIN_COLUMN_WIDTH = 210;
 const MAX_COLUMN_WIDTH = 480;
 const MIN_HEIGHT = 210;
 const MAX_HEIGHT = 520;
-const CARD_PADDING = 9;
+const CARD_PADDING = 5;
 const HORIZONTAL_PADDING = CARD_PADDING * 2;
 const PROVIDER_SPACING = 8;
 const POSITION_GRID = 40;
-const DIAL_SIZE = 96;
+const DIAL_SIZE = 76;
+const PROVIDER_GAP = 3;
+const CLOUD_GAP = 2;
+const COMPACT_VALUE_WIDTH = 58;
+const KIMI_DIAL_OFFSET = 6;
 const FIVE_HOURS = 5 * 3600 * 1000;
 const SEVEN_DAYS = 7 * 24 * 3600 * 1000;
 const KIMI_ARC_COLOR = [74, 144, 255];
@@ -33,8 +38,8 @@ const LOGO_WIDTH = 52;
 const LOGO_HEIGHT = 36;
 const LOGO_FRAME_MS = 33;
 const LOGO_CYCLE_MS = 4000;
-const WHALE_FIELD_HEIGHT = 28;
-const WHALE_BASE_TOP = 5;
+const WHALE_FIELD_HEIGHT = 32;
+const WHALE_BASE_TOP = 3;
 const WHALE_TAIL_SWING = 4;
 const WHALE_JUMP = 5;
 
@@ -126,8 +131,47 @@ function animateDrawing(drawing) {
         start();
 }
 
-function verticalBox(styleClass = '', spacing = 0) {
-    return new St.Widget({
+// Layout used by Kimi: the mascot is overlaid at the top-left while the dial
+// block is centred in the whole content area. BinLayout/FixedLayout do not
+// provide that combination reliably for St widgets.
+const OverlayLayout = GObject.registerClass(class extends Clutter.LayoutManager {
+    vfunc_get_preferred_width(container, forHeight) {
+        return container.overlayContent?.get_preferred_width(forHeight) ?? [0, 0];
+    }
+
+    vfunc_get_preferred_height(container, forWidth) {
+        return container.overlayContent?.get_preferred_height(forWidth) ?? [0, 0];
+    }
+
+    vfunc_allocate(container, box) {
+        const width = box.x2 - box.x1;
+        const height = box.y2 - box.y1;
+        const content = container.overlayContent;
+        if (content) {
+            const [, contentHeight] = content.get_preferred_height(width);
+            const centred = Math.round((height - contentHeight) / 2);
+            const yOffset = Math.min(Math.max(0, centred + KIMI_DIAL_OFFSET),
+                Math.max(0, height - contentHeight));
+            const childBox = new Clutter.ActorBox();
+            childBox.x1 = box.x1;
+            childBox.y1 = box.y1 + yOffset;
+            childBox.x2 = box.x2;
+            childBox.y2 = childBox.y1 + contentHeight;
+            content.allocate(childBox);
+        }
+        const mascot = container.overlayMascot;
+        if (mascot) {
+            const mascotBox = new Clutter.ActorBox();
+            mascotBox.x1 = box.x1;
+            mascotBox.y1 = box.y1;
+            mascotBox.x2 = box.x1 + LOGO_WIDTH;
+            mascotBox.y2 = box.y1 + LOGO_HEIGHT;
+            mascot.allocate(mascotBox);
+        }
+    }
+});
+
+function verticalBox(styleClass = '', spacing = 0) {    return new St.Widget({
         style_class: styleClass,
         layout_manager: new Clutter.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
@@ -196,6 +240,20 @@ function formatReset(timestamp) {
     return `${date.getMonth() + 1}/${date.getDate()} ${formatTime(timestamp)} 重置`;
 }
 
+function formatShortReset(timestamp) {
+    if (!timestamp)
+        return '';
+    const date = new Date(timestamp);
+    return `${date.getMonth() + 1}/${date.getDate()}`;
+}
+
+function formatDialReset(window) {
+    if (!window.resetAt)
+        return '';
+    const date = new Date(window.resetAt);
+    return `${dialTag(window)} ${date.getMonth() + 1}/${date.getDate()} ${formatTime(window.resetAt)} 重置`;
+}
+
 function quotaRatio(window) {
     let ratio = window.usedRatio;
     if (ratio === null && window.limit > 0 && window.used !== null)
@@ -245,18 +303,18 @@ function dialTag(window) {
     return window.label;
 }
 
-function createDial(window, needleIndex) {
+function createDial(window, needleIndex, size = DIAL_SIZE) {
     const ratio = quotaRatio(window);
     const timeLeft = timeLeftRatio(window);
     const needle = NEEDLE_COLORS[needleIndex % NEEDLE_COLORS.length];
     const container = new St.Widget({
         layout_manager: new Clutter.BinLayout(),
-        width: DIAL_SIZE,
-        height: DIAL_SIZE,
+        width: size,
+        height: size,
         x_align: Clutter.ActorAlign.CENTER,
         y_align: Clutter.ActorAlign.CENTER,
     });
-    const drawing = new St.DrawingArea({width: DIAL_SIZE, height: DIAL_SIZE});
+    const drawing = new St.DrawingArea({width: size, height: size});
     drawing.connect('repaint', area => {
         const [width, height] = area.get_surface_size();
         const context = area.get_context();
@@ -271,22 +329,34 @@ function createDial(window, needleIndex) {
         context.setSourceRGBA(red, green, blue, 0.10);
         context.arc(centerX, centerY, radius, 0, TAU);
         context.stroke();
+        // Used quota is now a coloured sector plus the needle, so its share is
+        // readable at a glance. The blue outer arc is the window's time progress.
         if (ratio !== null && ratio > 0) {
-            context.setLineCap(Cairo.LINE_CAP_ROUND);
-            context.setLineWidth(7);
-            context.setSourceRGBA(KIMI_ARC_COLOR[0] / 255, KIMI_ARC_COLOR[1] / 255,
-                KIMI_ARC_COLOR[2] / 255, 0.95);
-            context.arc(centerX, centerY, radius, -Math.PI / 2,
-                -Math.PI / 2 + TAU * ratio);
-            context.stroke();
-            const endAngle = -Math.PI / 2 + TAU * ratio;
-            context.arc(centerX + Math.cos(endAngle) * radius,
-                centerY + Math.sin(endAngle) * radius, 3, 0, TAU);
+            const usedAngle = -Math.PI / 2 + TAU * ratio;
+            context.setSourceRGBA(needle[0] / 255, needle[1] / 255, needle[2] / 255, 0.28);
+            context.moveTo(centerX, centerY);
+            context.arc(centerX, centerY, Math.max(1, radius - 5), -Math.PI / 2, usedAngle);
+            context.closePath();
             context.fill();
-            context.setLineCap(Cairo.LINE_CAP_BUTT);
         }
         if (timeLeft !== null) {
-            const angle = -Math.PI / 2 + TAU * (1 - timeLeft);
+            const elapsed = 1 - timeLeft;
+            if (elapsed > 0) {
+                const endAngle = -Math.PI / 2 + TAU * elapsed;
+                context.setLineCap(Cairo.LINE_CAP_ROUND);
+                context.setLineWidth(7);
+                context.setSourceRGBA(KIMI_ARC_COLOR[0] / 255, KIMI_ARC_COLOR[1] / 255,
+                    KIMI_ARC_COLOR[2] / 255, 0.95);
+                context.arc(centerX, centerY, radius, -Math.PI / 2, endAngle);
+                context.stroke();
+                context.arc(centerX + Math.cos(endAngle) * radius,
+                    centerY + Math.sin(endAngle) * radius, 3, 0, TAU);
+                context.fill();
+                context.setLineCap(Cairo.LINE_CAP_BUTT);
+            }
+        }
+        if (ratio !== null) {
+            const angle = -Math.PI / 2 + TAU * ratio;
             const dirX = Math.cos(angle);
             const dirY = Math.sin(angle);
             const perpX = -dirY;
@@ -316,28 +386,40 @@ function createDial(window, needleIndex) {
     return {container, ratio, timeLeft, needle};
 }
 
-function createDialColumn(window, index) {
-    const column = verticalBox('agent-pulse-dial-column', 2);
-    const {container, ratio, timeLeft, needle} = createDial(window, index);
+function createDialColumn(window, index, size = DIAL_SIZE, fonts = null) {
+    const sizes = fonts ?? {number: 24, time: 16, reset: 10, caption: 11};
+    const column = verticalBox('agent-pulse-dial-column', 1);
+    const {container, ratio, timeLeft, needle} = createDial(window, index, size);
     column.add_child(container);
     const usedLine = readoutRow();
-    usedLine.add_child(label('已用', 'agent-pulse-dial-caption-small'));
-    usedLine.add_child(label(ratio === null ? '—' : `${Math.round(ratio * 100)}%`,
-        'agent-pulse-dial-number'));
+    const usedCaption = label('已用', 'agent-pulse-dial-caption-small');
+    usedCaption.set_style(`font-size: ${sizes.caption}px;`);
+    usedLine.add_child(usedCaption);
+    const used = label(ratio === null ? '—' : `${Math.round(ratio * 100)}%`,
+        'agent-pulse-dial-number');
+    used.set_style(`font-size: ${sizes.number}px; ` +
+        `color: rgb(${needle[0]}, ${needle[1]}, ${needle[2]}); ` +
+        `text-shadow: 0 0 8px rgba(${needle[0]}, ${needle[1]}, ${needle[2]}, 0.45);`);
+    usedLine.add_child(used);
     column.add_child(usedLine);
     if (timeLeft !== null) {
         const timeLine = readoutRow();
-        timeLine.add_child(label('时间余', 'agent-pulse-dial-caption-small'));
+        const timeCaption = label('时间余', 'agent-pulse-dial-caption-small');
+        timeCaption.set_style(`font-size: ${sizes.caption}px;`);
+        timeLine.add_child(timeCaption);
         const time = label(`${Math.round(timeLeft * 100)}%`, 'agent-pulse-dial-time');
-        time.set_style(`color: rgb(${needle[0]}, ${needle[1]}, ${needle[2]}); ` +
-            `text-shadow: 0 0 8px rgba(${needle[0]}, ${needle[1]}, ${needle[2]}, 0.45);`);
+        time.set_style(`font-size: ${sizes.time}px; ` +
+            `color: rgb(${KIMI_ARC_COLOR[0]}, ${KIMI_ARC_COLOR[1]}, ${KIMI_ARC_COLOR[2]}); ` +
+            `text-shadow: 0 0 8px rgba(${KIMI_ARC_COLOR[0]}, ${KIMI_ARC_COLOR[1]}, ${KIMI_ARC_COLOR[2]}, 0.45);`);
         timeLine.add_child(time);
         column.add_child(timeLine);
     }
-    const reset = formatReset(window.resetAt);
-    if (reset)
-        column.add_child(label(`${dialTag(window)} · ${reset}`, 'agent-pulse-kimi-reset',
-            true, Clutter.ActorAlign.CENTER));
+    const reset = formatDialReset(window);
+    if (reset) {
+        const resetLabel = label(reset, 'agent-pulse-kimi-reset', true, Clutter.ActorAlign.CENTER);
+        resetLabel.set_style(`font-size: ${sizes.reset}px;`);
+        column.add_child(resetLabel);
+    }
     return column;
 }
 
@@ -513,13 +595,48 @@ function createKimiBlob() {
     return drawing;
 }
 
-function createLedValue(text, color, spent) {
-    const value = label(text, spent
-        ? 'agent-pulse-retro-number agent-pulse-retro-spent'
-        : 'agent-pulse-retro-number', false, Clutter.ActorAlign.END);
+function createLedValue(text, color, spent, width = 86, compact = false, fontSize = 16) {
+    const box = new St.Widget({
+        style_class: compact
+            ? 'agent-pulse-retro-number-box agent-pulse-retro-number-box-compact'
+            : 'agent-pulse-retro-number-box',
+        width,
+        layout_manager: new Clutter.BoxLayout({
+            orientation: Clutter.Orientation.HORIZONTAL,
+            spacing: 0,
+        }),
+        x_align: Clutter.ActorAlign.END,
+        y_align: Clutter.ActorAlign.CENTER,
+    });
+    box.add_child(new St.Widget({x_expand: true}));
+    const classes = ['agent-pulse-retro-number'];
+    if (spent)
+        classes.push('agent-pulse-retro-spent');
+    if (compact)
+        classes.push('agent-pulse-retro-number-compact');
+    const value = label(text, classes.join(' '), false, Clutter.ActorAlign.END);
     value.y_align = Clutter.ActorAlign.CENTER;
-    value.set_style(`color: rgb(${color[0]}, ${color[1]}, ${color[2]});`);
-    return value;
+    value.set_style(`font-size: ${fontSize}px; ` +
+        `color: rgb(${color[0]}, ${color[1]}, ${color[2]});`);
+    box.add_child(value);
+    return box;
+}
+
+function createCurrencyCell(currency, width) {
+    const cell = new St.Widget({
+        style_class: 'agent-pulse-currency-cell',
+        width,
+        layout_manager: new Clutter.BoxLayout({
+            orientation: Clutter.Orientation.HORIZONTAL,
+            spacing: 0,
+        }),
+    });
+    cell.add_child(new St.Widget({x_expand: true}));
+    const value = label(currency, 'agent-pulse-currency-text', false, Clutter.ActorAlign.CENTER);
+    value.y_align = Clutter.ActorAlign.CENTER;
+    cell.add_child(value);
+    cell.add_child(new St.Widget({x_expand: true}));
+    return cell;
 }
 
 export class AgentCard {
@@ -533,7 +650,6 @@ export class AgentCard {
         this._onTop = settings.get_boolean('on-top');
         this._destroyed = false;
         this._settingsSignals = [];
-        this._panelHeightSignals = [];
         this._interfaceSettings = new Gio.Settings({schema: 'org.gnome.desktop.interface'});
         this._interfaceSignal = this._interfaceSettings.connect('changed::color-scheme', () => this._applyTheme());
 
@@ -570,9 +686,6 @@ export class AgentCard {
         if (this._stageSignal)
             global.stage.disconnect(this._stageSignal);
         this._stageSignal = 0;
-        for (const [box, id] of this._panelHeightSignals)
-            box.disconnect(id);
-        this._panelHeightSignals = [];
         if (this._mappedSignal)
             this.actor.disconnect(this._mappedSignal);
         this._mappedSignal = 0;
@@ -619,7 +732,7 @@ export class AgentCard {
     }
 
     _buildProvider(provider) {
-        const box = verticalBox('agent-pulse-provider', 6);
+        const box = verticalBox('agent-pulse-provider', PROVIDER_GAP);
         box.y_expand = true;
         const top = horizontalBox('agent-pulse-provider-header', 8);
         top.add_child(label(PROVIDER_NAMES[provider], 'agent-pulse-provider-name', true));
@@ -631,14 +744,12 @@ export class AgentCard {
             x_expand: true,
             y_expand: true,
         });
-        const cloud = verticalBox('', 6);
+        const cloud = verticalBox('', CLOUD_GAP);
         cloud.y_align = Clutter.ActorAlign.CENTER;
         cloudFrame.add_child(cloud);
         box.add_child(cloudFrame);
         this._body.add_child(box);
-        this._providerRows.set(provider, {box, status, cloud});
-        this._panelHeightSignals.push([box,
-            box.connect('notify::height', () => this._fitHeightToPanels())]);
+        this._providerRows.set(provider, {box, status, cloud, cloudFrame});
     }
 
     _buildResizeHandle() {
@@ -658,6 +769,8 @@ export class AgentCard {
         const keys = [
             'card-visible', 'on-top', 'position-x', 'position-y', 'card-width', 'card-height',
             'theme', 'opacity', 'kimi-enabled', 'deepseek-enabled', 'glm-enabled',
+            'kimi-dial-size', 'kimi-dial-gap', 'kimi-dial-font',
+            'deepseek-value-font', 'deepseek-value-width',
         ];
         for (const key of keys) {
             const id = this._settings.connect(`changed::${key}`, () => {
@@ -671,6 +784,9 @@ export class AgentCard {
                     this._applyTheme();
                 } else if (key.endsWith('-enabled')) {
                     this._updateProviderVisibility();
+                    this._applyGeometry();
+                } else if (key.startsWith('kimi-dial') || key.startsWith('deepseek-value')) {
+                    this._updateProviderCloud(key.startsWith('kimi') ? 'kimi' : 'deepseek');
                     this._applyGeometry();
                 } else if (!this._applyingGeometry && !this._press)
                     this._applyGeometry();
@@ -734,11 +850,13 @@ export class AgentCard {
         const measuredWidth = Math.max(width, minWidth);
         const [minHeight, naturalHeight] = this._content.get_preferred_height(measuredWidth);
         const [, unconstrainedHeight] = this._content.get_preferred_height(-1);
+        const height = Math.ceil(Math.max(minHeight, naturalHeight, unconstrainedHeight));
         return {
             width: Math.ceil(minWidth),
-            height: Math.ceil(Math.max(minHeight, naturalHeight, unconstrainedHeight)),
+            height,
         };
     }
+
 
     _applyGeometry() {
         if (!this.actor || this._press)
@@ -747,7 +865,11 @@ export class AgentCard {
         const minimum = this._minimumContentSize(requested.width);
         const width = Math.max(requested.width, minimum.width);
         const requestedHeight = this._settings.get_int('card-height');
-        const height = Math.max(requestedHeight, minimum.height);
+        // Sub-pixel text metrics can push the preferred height one pixel past
+        // the configured 240; keep the requested frame unless it genuinely
+        // cannot contain the panels. Never exceed the schema's visible range.
+        const minHeight = Math.min(MAX_HEIGHT, minimum.height);
+        const height = minHeight <= requestedHeight + 1 ? requestedHeight : minHeight;
         if (height !== requestedHeight)
             this._saveGeometry({height});
         this.actor.set_size(width, height);
@@ -761,26 +883,6 @@ export class AgentCard {
         }
         const [clampedX, clampedY] = this._clampPosition(x, y, width, height);
         this.actor.set_position(clampedX, clampedY);
-    }
-
-    // Preferred sizes can be measured before the theme finishes styling newly
-    // built labels. Once panels have a real allocation, grow the frame so their
-    // rounded backgrounds and content never spill outside the card.
-    _fitHeightToPanels() {
-        if (!this.actor || this._press)
-            return;
-        let panelHeight = 0;
-        for (const row of this._providerRows.values()) {
-            if (row.box.visible)
-                panelHeight = Math.max(panelHeight, row.box.height);
-        }
-        const height = panelHeight + HORIZONTAL_PADDING;
-        if (height <= this.actor.height)
-            return;
-        this.actor.set_size(this.actor.width, height);
-        this._saveGeometry({height});
-        const [x, y] = this._clampPosition(this.actor.x, this.actor.y, this.actor.width, height);
-        this.actor.set_position(x, y);
     }
 
     _workArea(x, y) {
@@ -909,7 +1011,7 @@ export class AgentCard {
             const minWidth = Math.max(minimum.width, this._minimumContentSize(minimum.width).width);
             const width = Math.round(Math.max(minWidth,
                 Math.min(maximum.width, press.baseWidth + deltaX)));
-            const minHeight = Math.max(MIN_HEIGHT, this._minimumContentSize(width).height);
+            const minHeight = Math.max(MIN_HEIGHT, this._minimumContentSize(width).height - 1);
             const height = Math.round(Math.max(minHeight,
                 Math.min(MAX_HEIGHT, press.baseHeight + deltaY)));
             this.actor.set_size(width, height);
@@ -975,11 +1077,33 @@ export class AgentCard {
         }
     }
 
-    _addDialRow(container, windows) {
-        const dialRow = horizontalBox('agent-pulse-dial-row', 6);
-        dialRow.layout_manager.homogeneous = true;
-        windows.forEach((window, index) => dialRow.add_child(createDialColumn(window, index)));
+    _addDialRow(container, windows, size = DIAL_SIZE, gap = 8, fonts = null) {
+        const dialRow = horizontalBox('agent-pulse-dial-row', gap);
+        dialRow.layout_manager.homogeneous = false;
+        dialRow.x_expand = false;
+        dialRow.x_align = Clutter.ActorAlign.CENTER;
+        windows.forEach((window, index) =>
+            dialRow.add_child(createDialColumn(window, index, size, fonts)));
         container.add_child(dialRow);
+    }
+
+    // Extra quota windows are collapsed into one quiet footer line so the
+    // 240 px card never grows just because an endpoint reports more windows.
+    _addExtraWindowsLine(container, windows) {
+        if (windows.length === 0)
+            return;
+        const line = horizontalBox('agent-pulse-extra-windows', 8);
+        line.x_expand = false;
+        line.x_align = Clutter.ActorAlign.CENTER;
+        for (const window of windows) {
+            const ratio = quotaRatio(window);
+            const percent = ratio === null ? '—' : `${Math.round(ratio * 100)}%`;
+            const reset = formatShortReset(window.resetAt);
+            line.add_child(label(
+                `${window.label} ${percent}${reset ? ` · ${reset}` : ''}`,
+                'agent-pulse-extra-window'));
+        }
+        container.add_child(line);
     }
 
     _addPrimaryQuota(row, window) {
@@ -1059,10 +1183,60 @@ export class AgentCard {
             line.add_child(indicator);
             line.add_child(label(title, 'agent-pulse-retro-label'));
             line.add_child(new St.Widget({x_expand: true}));
-            const led = createLedValue(
-                value === null || value === undefined ? '—' : formatAmount(value), color, spent);
-            led.width = 86;
-            line.add_child(led);
+            line.add_child(createLedValue(
+                value === null || value === undefined ? '—' : formatAmount(value), color, spent,
+                this._settings.get_int('deepseek-value-width'), false,
+                this._settings.get_int('deepseek-value-font')));
+            box.add_child(line);
+        }
+        row.cloud.add_child(box);
+    }
+
+    // DeepSeek can return several currencies. Stacking one three-row panel per
+    // currency would force the card past 240 px, so multiple currencies share
+    // one whale header and one three-row ledger, with one value column each.
+    _addCompactBalances(row, balances) {
+        row.cloud.y_align = Clutter.ActorAlign.FILL;
+        const cardWidth = this._settings.get_int('card-width');
+        const innerWidth = Math.max(120, cardWidth - 36);
+        const valueWidth = Math.max(40, Math.min(COMPACT_VALUE_WIDTH,
+            Math.floor((innerWidth - 62 - (balances.length - 1) * 4) / balances.length)));
+        const head = horizontalBox('agent-pulse-retro-head', 4);
+        head.add_child(createWhaleBadge());
+        head.add_child(new St.Widget({x_expand: true}));
+        for (const balance of balances) {
+            head.add_child(createCurrencyCell(balance.currency, valueWidth));
+        }
+        head.add_child(new St.Widget({width: 7}));
+        row.cloud.add_child(head);
+
+        const box = verticalBox('agent-pulse-retro-card agent-pulse-retro-card-compact', 4);
+        box.y_expand = true;
+        const items = [
+            ['充值余额', balance => balance.toppedUp, SEGMENT_COLORS.green, false],
+            ['赠送余额', balance => balance.granted, SEGMENT_COLORS.green, false],
+            ['今日使用', balance => balance.spentToday ?? null, SEGMENT_COLORS.amber, true],
+        ];
+        for (const [title, read, color, spent] of items) {
+            const line = horizontalBox('agent-pulse-retro-row', 4);
+            line.y_expand = true;
+            const indicator = new St.Widget({
+                style_class: 'agent-pulse-led-dot',
+                width: 6,
+                height: 6,
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            indicator.set_style(`background-color: rgb(${color[0]}, ${color[1]}, ${color[2]});`);
+            line.add_child(indicator);
+            line.add_child(label(title, 'agent-pulse-retro-label agent-pulse-retro-label-compact'));
+            line.add_child(new St.Widget({x_expand: true}));
+            for (const balance of balances) {
+                const value = read(balance);
+                line.add_child(createLedValue(
+                    value === null || value === undefined ? '—' : formatAmount(value),
+                    color, spent, valueWidth, true,
+                    Math.min(15, this._settings.get_int('deepseek-value-font'))));
+            }
             box.add_child(line);
         }
         row.cloud.add_child(box);
@@ -1090,43 +1264,56 @@ export class AgentCard {
         else
             row.status.add_style_class_name('agent-pulse-warning');
 
-        if (snapshot.status !== 'ok' && snapshot.message) {
+        if (snapshot.status !== 'ok' && snapshot.message && !snapshot.data) {
             const message = label(snapshot.message, 'agent-pulse-detail', true);
             message.clutter_text.line_wrap = true;
             row.cloud.add_child(message);
         }
         if (snapshot.data?.kind === 'balance') {
-            snapshot.data.balances.forEach(balance => this._addBalance(row, balance));
+            const balances = snapshot.data.balances;
+            if (balances.length === 1)
+                this._addBalance(row, balances[0]);
+            else if (balances.length > 1)
+                this._addCompactBalances(row, balances);
         } else if (snapshot.data?.kind === 'quota') {
             const windows = snapshot.data.windows.slice(0, 4);
             if (provider === 'glm') {
                 const primaryIndex = Math.max(0, windows.findIndex(window => window.id === 'limit_5h'));
                 this._addPrimaryQuota(row, windows[primaryIndex]);
-                windows.forEach((window, index) => {
-                    if (index !== primaryIndex)
-                        this._addSecondaryQuota(row.cloud, window);
-                });
+                const secondary = windows.filter((_window, index) => index !== primaryIndex);
+                if (secondary.length > 0)
+                    this._addSecondaryQuota(row.cloud, secondary[0]);
+                this._addExtraWindowsLine(row.cloud, secondary.slice(1));
             } else {
                 const withDuration = windows.filter(window => windowDuration(window) !== null);
                 const dialWindows = (withDuration.length > 0 ? withDuration : windows).slice(0, 2);
-                // Pin the mascot to the top-left like the whale, while the
-                // gauges stay vertically centred in the remaining space.
-                row.cloud.y_align = Clutter.ActorAlign.FILL;
-                row.cloud.add_child(createKimiBlob());
-                const contentFrame = new St.Widget({
-                    layout_manager: new Clutter.BinLayout(),
-                    x_expand: true,
-                    y_expand: true,
-                });
+                const extraWindows = windows.filter(window => !dialWindows.includes(window));
+                // Overlay the mascot at the top-left, aligned with DeepSeek's
+                // whale. BinLayout centres children, so use FixedLayout to put
+                // the blob at the top and centre the dial block in the whole
+                // panel content area.
+                const frame = row.cloudFrame;
+                frame.layout_manager = new OverlayLayout();
+                frame.overlayContent = row.cloud;
+                const blob = createKimiBlob();
+                frame.overlayMascot = blob;
+                frame.add_child(blob);
                 const content = verticalBox('', 4);
                 content.y_align = Clutter.ActorAlign.CENTER;
-                contentFrame.add_child(content);
-                row.cloud.add_child(contentFrame);
-                this._addDialRow(content, dialWindows);
-                for (const window of windows) {
-                    if (!dialWindows.includes(window))
-                        this._addSecondaryQuota(content, window);
-                }
+                row.cloud.add_child(content);
+                const dialSize = this._settings.get_int('kimi-dial-size');
+                const scale = this._settings.get_int('kimi-dial-font') / 100;
+                const fonts = {
+                    number: Math.max(10, Math.round(24 * scale)),
+                    time: Math.max(9, Math.round(16 * scale)),
+                    reset: Math.max(8, Math.round(10 * scale)),
+                    caption: Math.max(9, Math.round(11 * scale)),
+                };
+                const gap = this._settings.get_int('kimi-dial-gap');
+                this._addDialRow(content, dialWindows,
+                    extraWindows.length > 0 ? Math.max(40, dialSize - 16) : dialSize,
+                    gap, fonts);
+                this._addExtraWindowsLine(content, extraWindows);
             }
         }
     }
