@@ -24,7 +24,11 @@ node_modules/
 .idea/
 .DS_Store
 
-# 临时验证的图片
+# 临时验证的图片（README 使用的文档素材除外）
 *.gif
 *.png
 *.svg
+!AgentPulse/docs/preview.png
+!AgentPulse/docs/preview.svg
+!AgentPulse/docs/preview-animation.gif
+!AgentPulse/docs/logos-animation.gif
