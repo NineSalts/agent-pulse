@@ -1,0 +1,25 @@
+# 构建产物
+AgentPulse/dist/
+AgentPulse/schemas/gschemas.compiled
+*.shell-extension.zip
+
+# 发布包（由 AgentPulse/packaging/package.py 生成）
+AgentPulse-EGO提交包.zip
+AgentPulse-Fedora45安装包.zip
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Node.js
+node_modules/
+
+# 日志与临时文件
+*.log
+*.tmp
+*~
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
