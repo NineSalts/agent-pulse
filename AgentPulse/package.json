@@ -1,0 +1,9 @@
+{
+  "name": "agent-pulse-development",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "check": "for file in extension.js prefs.js lib/*.js; do node --check \"$file\" || exit 1; done"
+  }
+}

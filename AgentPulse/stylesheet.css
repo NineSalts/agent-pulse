@@ -1,0 +1,265 @@
+.agent-pulse-card {
+    border: none;
+    border-radius: 16px;
+    box-shadow: none;
+    color: #f0f0f1;
+}
+
+.agent-pulse-card.agent-pulse-light {
+    color: #202124;
+}
+
+.agent-pulse-content {
+    padding: 9px;
+}
+
+.agent-pulse-providers {
+    padding: 0;
+}
+
+.agent-pulse-provider {
+    background-color: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px;
+    padding: 7px 9px;
+}
+
+.agent-pulse-light .agent-pulse-provider {
+    background-color: rgba(255, 255, 255, 0.26);
+    border-color: rgba(32, 33, 36, 0.07);
+}
+
+.agent-pulse-provider-header {
+    padding-bottom: 1px;
+}
+
+.agent-pulse-provider-name {
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.agent-pulse-status {
+    color: rgba(240, 240, 241, 0.65);
+    font-size: 8.5px;
+}
+
+.agent-pulse-light .agent-pulse-status {
+    color: rgba(32, 33, 36, 0.60);
+}
+
+.agent-pulse-status.agent-pulse-warning {
+    color: rgba(240, 240, 241, 0.45);
+}
+
+.agent-pulse-light .agent-pulse-status.agent-pulse-warning {
+    color: rgba(32, 33, 36, 0.45);
+}
+
+.agent-pulse-dial-row {
+    padding: 2px 0;
+}
+
+.agent-pulse-dial-number {
+    color: rgb(74, 144, 255);
+    font-family: monospace;
+    font-size: 19px;
+    font-weight: 700;
+    text-shadow: 0 0 8px rgba(74, 144, 255, 0.40);
+}
+
+.agent-pulse-light .agent-pulse-dial-number {
+    color: rgb(46, 106, 224);
+    text-shadow: none;
+}
+
+.agent-pulse-dial-caption-small {
+    color: rgba(110, 168, 255, 0.62);
+    font-size: 8px;
+}
+
+.agent-pulse-light .agent-pulse-dial-caption-small {
+    color: rgba(46, 106, 224, 0.62);
+}
+
+.agent-pulse-dial-time {
+    font-family: monospace;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.agent-pulse-kimi-reset {
+    color: rgba(240, 240, 241, 0.55);
+    font-family: monospace;
+    font-size: 8px;
+}
+
+.agent-pulse-light .agent-pulse-kimi-reset {
+    color: rgba(32, 33, 36, 0.55);
+}
+
+.agent-pulse-light .agent-pulse-kimi-reset {
+    color: rgba(46, 106, 224, 0.60);
+}
+
+.agent-pulse-muted {
+    color: rgba(240, 240, 241, 0.58);
+    font-size: 9px;
+}
+
+.agent-pulse-light .agent-pulse-muted {
+    color: rgba(32, 33, 36, 0.58);
+}
+
+.agent-pulse-quota-row {
+    background-color: rgba(255, 255, 255, 0.035);
+    border-radius: 8px;
+    padding: 6px 8px;
+}
+
+.agent-pulse-light .agent-pulse-quota-row {
+    background-color: rgba(0, 0, 0, 0.025);
+}
+
+.agent-pulse-detail,
+.agent-pulse-detail-strong {
+    color: rgba(240, 240, 241, 0.70);
+    font-size: 9.5px;
+}
+
+.agent-pulse-detail-strong {
+    font-weight: 600;
+}
+
+.agent-pulse-light .agent-pulse-detail,
+.agent-pulse-light .agent-pulse-detail-strong {
+    color: rgba(32, 33, 36, 0.70);
+}
+
+.agent-pulse-quota-percent {
+    color: rgba(240, 240, 241, 0.78);
+    font-size: 9.5px;
+    font-weight: 600;
+}
+
+.agent-pulse-light .agent-pulse-quota-percent {
+    color: rgba(32, 33, 36, 0.74);
+}
+
+.agent-pulse-progress-track {
+    background-color: rgba(255, 255, 255, 0.12);
+    border-radius: 2px;
+    height: 4px;
+}
+
+.agent-pulse-light .agent-pulse-progress-track {
+    background-color: rgba(32, 33, 36, 0.10);
+}
+
+.agent-pulse-progress-fill {
+    background-color: rgba(240, 240, 241, 0.76);
+    border-radius: 2px;
+    height: 4px;
+}
+
+.agent-pulse-light .agent-pulse-progress-fill {
+    background-color: rgba(32, 33, 36, 0.64);
+}
+
+.agent-pulse-retro-card {
+    background-color: rgba(255, 255, 255, 0.03);
+    border-radius: 10px;
+    padding: 7px 9px;
+}
+
+.agent-pulse-light .agent-pulse-retro-card {
+    background-color: rgba(0, 0, 0, 0.03);
+}
+
+.agent-pulse-retro-head {
+    padding-bottom: 1px;
+}
+
+.agent-pulse-currency {
+    border: 1px solid rgba(120, 170, 255, 0.5);
+    border-radius: 6px;
+    color: rgba(150, 190, 255, 0.95);
+    font-size: 8px;
+    font-weight: 700;
+    padding: 0 5px;
+}
+
+.agent-pulse-light .agent-pulse-currency {
+    border-color: rgba(46, 106, 224, 0.45);
+    color: rgba(46, 106, 224, 0.95);
+}
+
+.agent-pulse-retro-label {
+    color: rgba(240, 240, 241, 0.85);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.agent-pulse-light .agent-pulse-retro-label {
+    color: rgba(32, 33, 36, 0.85);
+}
+
+.agent-pulse-led-dot {
+    border-radius: 4px;
+}
+
+.agent-pulse-retro-number {
+    background-color: rgba(6, 10, 9, 0.55);
+    border-radius: 5px;
+    color: #8cffb0;
+    font-family: monospace;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 2px 8px;
+    text-shadow: 0 0 6px rgba(140, 255, 176, 0.45);
+}
+
+.agent-pulse-retro-number.agent-pulse-retro-spent {
+    color: #ffc46b;
+    text-shadow: 0 0 6px rgba(255, 196, 107, 0.45);
+}
+
+.agent-pulse-primary-metric {
+    padding: 2px 0 4px 0;
+}
+
+.agent-pulse-gauge-number {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.agent-pulse-gauge-caption {
+    color: rgba(240, 240, 241, 0.56);
+    font-size: 8.5px;
+}
+
+.agent-pulse-light .agent-pulse-gauge-caption {
+    color: rgba(32, 33, 36, 0.54);
+}
+
+.agent-pulse-metric-heading {
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.agent-pulse-primary-detail {
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.agent-pulse-resize-handle {
+    background-color: transparent;
+}
+
+.agent-pulse-resize-handle:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-radius: 0 0 14px 0;
+}
+
+.agent-pulse-light .agent-pulse-resize-handle:hover {
+    background-color: rgba(32, 33, 36, 0.06);
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.agent-pulse" path="/org/gnome/shell/extensions/agent-pulse/">
+    <key name="card-visible" type="b"><default>true</default><summary>Show desktop card</summary></key>
+    <key name="on-top" type="b"><default>false</default><summary>Keep card above windows</summary></key>
+    <key name="position-x" type="i"><default>-1</default><range min="-1" max="100000"/><summary>Card X position</summary></key>
+    <key name="position-y" type="i"><default>-1</default><range min="-1" max="100000"/><summary>Card Y position</summary></key>
+    <key name="card-width" type="i"><default>230</default><range min="210" max="480"/><summary>Card width</summary></key>
+    <key name="card-height" type="i"><default>240</default><range min="210" max="520"/><summary>Card height</summary></key>
+    <key name="theme" type="s"><default>'system'</default><choices><choice value="system"/><choice value="dark"/><choice value="light"/></choices><summary>Card color theme</summary></key>
+    <key name="opacity" type="d"><default>0.88</default><range min="0.55" max="1.0"/><summary>Card background opacity</summary></key>
+    <key name="refresh-seconds" type="i"><default>60</default><range min="30" max="3600"/><summary>Cloud refresh interval</summary></key>
+    <key name="day-anchor" type="s"><default>'{}'</default><summary>Day-start balances used to estimate daily spend</summary></key>
+    <key name="kimi-enabled" type="b"><default>true</default><summary>Show Kimi Code</summary></key>
+    <key name="deepseek-enabled" type="b"><default>true</default><summary>Show DeepSeek</summary></key>
+    <key name="glm-enabled" type="b"><default>true</default><summary>Show GLM</summary></key>
+    <key name="glm-region" type="s"><default>'cn'</default><choices><choice value="cn"/><choice value="international"/></choices><summary>GLM account region</summary></key>
+    <key name="cloud-cache" type="s"><default>'{}'</default><summary>Cached quota snapshots without credentials</summary></key>
+    <key name="onboarding-complete" type="b"><default>false</default><summary>Initial guide completed</summary></key>
+    <key name="config-revision" type="i"><default>0</default><range min="0" max="2147483647"/><summary>Cloud configuration revision</summary></key>
+  </schema>
+</schemalist>
