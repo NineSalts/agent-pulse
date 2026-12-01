@@ -24,6 +24,11 @@ GREEN = "#8cffb0"
 AMBER = "#ffc46b"
 MONO = "monospace"
 SANS = "'Noto Sans CJK SC', 'DengXian', sans-serif"
+LOGO_H = 36
+WHALE_FIELD_H = 28
+WHALE_BASE_TOP = 5
+WHALE_TAIL_SWING = 4
+WHALE_JUMP = 5
 
 WHALE_PATTERN = [
     "                          ###       #       ",
@@ -38,6 +43,39 @@ WHALE_PATTERN = [
     "         ###           #########            ",
     "            ###########  #######            ",
 ]
+WHALE_OFFSET = min(row.index("#") for row in WHALE_PATTERN if "#" in row)
+WHALE_COLS = max(row.rindex("#") for row in WHALE_PATTERN) + 1 - WHALE_OFFSET
+WHALE_TAIL_START = round(WHALE_COLS * 0.62)
+WHALE_TAIL_ROWS = 4
+
+
+def smooth_step(value):
+    value = max(0.0, min(1.0, value))
+    return value * value * (3 - 2 * value)
+
+
+EYE_KEYS = [
+    (0.00, 0, 0),
+    (0.08, -2, 0),
+    (0.20, -2, 0),
+    (0.30, -2, -2),
+    (0.40, -2, -2),
+    (0.50, 2, -2),
+    (0.60, 2, -2),
+    (0.70, 2, 0),
+    (0.80, 2, 0),
+    (0.88, 0, 0),
+    (1.00, 0, 0),
+]
+
+
+def eye_shift(phase):
+    for (start, start_x, start_y), (end, end_x, end_y) in zip(EYE_KEYS, EYE_KEYS[1:]):
+        if start <= phase <= end:
+            progress = smooth_step((phase - start) / (end - start)) if end > start else 0
+            return (round(start_x + (end_x - start_x) * progress),
+                    round(start_y + (end_y - start_y) * progress))
+    return (0, 0)
 
 
 def esc(text):
@@ -83,46 +121,72 @@ def dial(cx, cy, ratio, time_left, needle):
     return "\n".join(parts)
 
 
-def whale(x, y):
-    cols = max(len(row) for row in WHALE_PATTERN)
+def whale(x, y, phase=0.0):
     rows = len(WHALE_PATTERN)
-    width, height = 60, 23
-    cw, ch = width / cols, height / rows
+    width, height = 52, WHALE_FIELD_H
+    cw, ch = width / WHALE_COLS, height / rows
+    wave = -math.sin(phase * math.tau * 2)
+    lift = 0
+    if 0.08 <= phase < 0.16:
+        lift = -round(smooth_step((phase - 0.08) / 0.08))
+    elif 0.16 <= phase < 0.52:
+        progress = (phase - 0.16) / 0.36
+        lift = round(-1 + (WHALE_JUMP + 1) * 4 * progress * (1 - progress))
+    elif 0.52 <= phase < 0.60:
+        lift = -round(1 - smooth_step((phase - 0.52) / 0.08))
     rects = []
     for row_index, row in enumerate(WHALE_PATTERN):
-        for col_index, cell in enumerate(row):
-            if cell == "#":
-                rects.append(f'<rect x="{x + col_index * cw:.2f}" y="{y + row_index * ch:.2f}" '
-                             f'width="{cw * 0.92:.2f}" height="{ch * 0.92:.2f}" fill="{WHALE}"/>')
+        for column in range(WHALE_OFFSET, len(row)):
+            if row[column] != "#":
+                continue
+            offset = column - WHALE_OFFSET
+            tail = 0
+            if row_index <= WHALE_TAIL_ROWS and offset >= WHALE_TAIL_START:
+                taper = (offset - WHALE_TAIL_START) / (WHALE_COLS - 1 - WHALE_TAIL_START)
+                tail = round(wave * WHALE_TAIL_SWING * taper)
+            rects.append(f'<rect x="{x + offset * cw:.2f}" '
+                         f'y="{y + WHALE_BASE_TOP + row_index * ch + tail - lift:.2f}" '
+                         f'width="{cw * 0.92:.2f}" height="{ch * 0.92:.2f}" fill="{WHALE}"/>')
+    dust = max(0, 1 - abs(phase - 0.16) / 0.045, 1 - abs(phase - 0.54) / 0.045)
+    if dust > 0:
+        ground = WHALE_BASE_TOP + WHALE_FIELD_H + 1
+        for index in range(3):
+            rects.append(f'<rect x="{x + width / 2 - 8 + index * 8:.2f}" '
+                         f'y="{y + ground - (index % 2) * 2:.2f}" width="2" height="2" '
+                         f'fill="{WHALE}" fill-opacity="{0.4 * dust:.2f}"/>')
     return "\n".join(rects)
 
 
-def kimi_blob(x, y):
+def kimi_blob(x, y, phase=0.0):
     grid = 25
-    width = height = 30
-    cx, cy = x + width / 2, y + height / 2
-    radius = min(width, height) / 2 - 1
-    rects = [f'<circle cx="{cx}" cy="{cy}" r="{min(width, height) / 2}" fill="url(#blob-halo)"/>']
-    cell = min(width, height) / grid
-
-    def in_eye(nx, ny):
-        ex = (abs(nx) - 0.14) / 0.045
-        ey = (ny + 0.06) / 0.11
-        return ex * ex + ey * ey <= 1
-
-    for kind, color in (("body", BLUE), ("eyes", "#eaf7ff")):
-        for gy in range(grid):
-            for gx in range(grid):
-                nx = (gx + 0.5) / grid - 0.5
-                ny = (gy + 0.5) / grid - 0.5
-                if math.hypot(nx, ny) > 0.46:
-                    continue
-                if (kind == "eyes") != in_eye(nx, ny):
-                    continue
-                rects.append(f'<rect x="{cx + nx * 2 * radius - cell / 2:.2f}" '
-                             f'y="{cy + ny * 2 * radius - cell / 2:.2f}" '
-                             f'width="{cell * 0.96:.2f}" height="{cell * 0.96:.2f}" '
-                             f'fill="{color}"/>')
+    diameter = 30
+    cx, cy = x + diameter / 2, y + LOGO_H / 2
+    shift_x, shift_y = eye_shift(phase)
+    blink = math.sin((phase - 0.88) / 0.08 * math.pi) if 0.88 < phase < 0.96 else 0
+    rects = [f'<circle cx="{cx}" cy="{cy}" r="{diameter / 2}" fill="url(#blob-halo)"/>']
+    cell = diameter / grid
+    for gy in range(grid):
+        for gx in range(grid):
+            nx = (gx + 0.5) / grid - 0.5
+            ny = (gy + 0.5) / grid - 0.5
+            if math.hypot(nx, ny) > 0.46:
+                continue
+            rects.append(f'<rect x="{cx + nx * diameter - cell / 2:.2f}" '
+                         f'y="{cy + ny * diameter - cell / 2:.2f}" '
+                         f'width="{cell * 0.96:.2f}" height="{cell * 0.96:.2f}" '
+                         f'fill="{BLUE}"/>')
+    eye_rows = max(0, 5 - round(blink * 5))
+    if eye_rows:
+        eye_top = 9 + (5 - eye_rows) // 2 + shift_y
+        for base_x in (8, 15):
+            for row in range(eye_rows):
+                for column in range(2):
+                    gx = base_x + shift_x + column
+                    gy = eye_top + row
+                    rects.append(
+                        f'<rect x="{cx + ((gx + 0.5) / grid - 0.5) * diameter - cell / 2:.2f}" '
+                        f'y="{cy + ((gy + 0.5) / grid - 0.5) * diameter - cell / 2:.2f}" '
+                        f'width="{cell * 0.96:.2f}" height="{cell * 0.96:.2f}" fill="#eaf7ff"/>')
     return "\n".join(rects)
 
 
@@ -163,7 +227,7 @@ def progress(x, y, width, ratio):
     ])
 
 
-def build():
+def build(phase=0.0):
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="900" height="400" '
              'viewBox="0 0 900 400">']
     parts.append('''<defs>
@@ -223,10 +287,9 @@ def build():
         if index == 0:
             row_w = DIAL * 2 + 6
             row_x = inner_x + (inner_w - row_w) / 2
-            block_h = 30 + 4 + DIAL + 2 + 22 + 2 + 15 + 2 + 12
-            top = cloud_y + (cloud_h - block_h) / 2
-            parts.append(kimi_blob(inner_x, top))
-            dial_top = top + 34
+            dial_block = DIAL + 2 + 22 + 2 + 15 + 2 + 12
+            parts.append(kimi_blob(inner_x, cloud_y, phase))
+            dial_top = cloud_y + LOGO_H + 6 + max(0, (cloud_h - LOGO_H - 6 - dial_block) / 2)
             for i, (ratio, left, needle, tag, reset, glow) in enumerate([
                     (0.64, 0.42, NEEDLE_AMBER, "5H", "8/19 13:48 重置", "glow-amber"),
                     (0.38, 0.61, NEEDLE_TEAL, "7D", "12/7 09:00 重置", "glow-teal")]):
@@ -247,17 +310,21 @@ def build():
                 parts.append(text(cx, dial_top + DIAL + 47, f"{tag} · {reset}", 8,
                                   "rgba(240,240,241,0.55)", MONO, "400", "middle"))
         elif index == 1:
-            parts.append(f'<rect x="{inner_x}" y="{cloud_y}" width="{inner_w}" height="{cloud_h}" '
-                         f'rx="10" fill="rgba(255,255,255,0.03)"/>')
             pad_x, pad_y = 9, 7
-            parts.append(whale(inner_x + pad_x, cloud_y + pad_y + 2))
-            parts.append(f'<rect x="{inner_x + pad_x + 66}" y="{cloud_y + pad_y + 6}" '
+            parts.append(whale(inner_x, cloud_y, phase))
+            pill_x = inner_x + 52 + 8
+            pill_y = cloud_y + (LOGO_H - 14) / 2
+            parts.append(f'<rect x="{pill_x}" y="{pill_y}" '
                          f'width="36" height="14" rx="6" fill="none" '
                          f'stroke="rgba(120,170,255,0.5)"/>')
-            parts.append(text(inner_x + pad_x + 66 + 18, cloud_y + pad_y + 16.5, "CNY",
+            parts.append(text(pill_x + 18, pill_y + 10.5, "CNY",
                               8, "rgba(150,190,255,0.95)", MONO, "700", "middle"))
-            rows_top = cloud_y + pad_y + 28
-            row_h = (cloud_h - pad_y * 2 - 28) / 3
+            card_y = cloud_y + LOGO_H + 6
+            card_h = cloud_h - LOGO_H - 6
+            parts.append(f'<rect x="{inner_x}" y="{card_y}" width="{inner_w}" height="{card_h}" '
+                         f'rx="10" fill="rgba(255,255,255,0.03)"/>')
+            rows_top = card_y + pad_y
+            row_h = (card_h - pad_y * 2) / 3
             for i, (title, value, color, glow) in enumerate([
                     ("充值余额", "12.30", GREEN, "glow-green"),
                     ("赠送余额", "5.00", GREEN, "glow-green"),
@@ -287,11 +354,14 @@ def build():
                               MUTED, SANS))
 
     parts.append('</svg>')
-    svg = "\n".join(parts)
+    return "\n".join(parts)
+
+
+def main():
     svg_path = OUT / "preview.svg"
-    svg_path.write_text(svg, encoding="utf-8")
+    svg_path.write_text(build(), encoding="utf-8")
     print(svg_path)
 
 
 if __name__ == "__main__":
-    build()
+    main()

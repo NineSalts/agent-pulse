@@ -1,6 +1,7 @@
 import Cairo from 'cairo';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -28,6 +29,14 @@ const SEGMENT_COLORS = {
     amber: [255, 196, 107],
 };
 const TAU = Math.PI * 2;
+const LOGO_WIDTH = 52;
+const LOGO_HEIGHT = 36;
+const LOGO_FRAME_MS = 33;
+const LOGO_CYCLE_MS = 4000;
+const WHALE_FIELD_HEIGHT = 28;
+const WHALE_BASE_TOP = 5;
+const WHALE_TAIL_SWING = 4;
+const WHALE_JUMP = 5;
 
 // 像素鲸鱼图案参考 dsh-billing-tui 的 ASCII 鲸鱼小票，逐格绘制成像素图形。
 const WHALE_PATTERN = [
@@ -43,6 +52,79 @@ const WHALE_PATTERN = [
     '         ###           #########            ',
     '            ###########  #######            ',
 ];
+
+// The reference receipt is padded with spaces; trim them so the whale's
+// visible pixels start at the very left of the drawing area, matching Kimi.
+const WHALE_OFFSET = Math.min(...WHALE_PATTERN.map(row => row.indexOf('#')).filter(index => index >= 0));
+const WHALE_COLUMNS = Math.max(...WHALE_PATTERN.map(row => row.lastIndexOf('#'))) + 1 - WHALE_OFFSET;
+// The fluke is the upper-right part of the reference pattern; the head is on
+// the left, so only this region may move.
+const WHALE_TAIL_START = Math.round(WHALE_COLUMNS * 0.62);
+const WHALE_TAIL_ROWS = 4;
+
+function smoothStep(value) {
+    const clamped = Math.max(0, Math.min(1, value));
+    return clamped * clamped * (3 - 2 * clamped);
+}
+
+// Whole-cell eye targets: left, up-left, up-right, right, centre, then blink.
+const EYE_KEYS = [
+    [0.00, 0, 0],
+    [0.08, -2, 0],
+    [0.20, -2, 0],
+    [0.30, -2, -2],
+    [0.40, -2, -2],
+    [0.50, 2, -2],
+    [0.60, 2, -2],
+    [0.70, 2, 0],
+    [0.80, 2, 0],
+    [0.88, 0, 0],
+    [1.00, 0, 0],
+];
+
+function eyeShift(phase) {
+    for (let index = 0; index < EYE_KEYS.length - 1; index++) {
+        const [start, startX, startY] = EYE_KEYS[index];
+        const [end, endX, endY] = EYE_KEYS[index + 1];
+        if (phase < start || phase > end)
+            continue;
+        const progress = end === start ? 0 : smoothStep((phase - start) / (end - start));
+        return {
+            x: Math.round(startX + (endX - startX) * progress),
+            y: Math.round(startY + (endY - startY) * progress),
+        };
+    }
+    return {x: 0, y: 0};
+}
+
+// Repaint only while the logo is on screen: hidden cards and overview mode
+// must not keep waking the shell for animation frames.
+function animateDrawing(drawing) {
+    let sourceId = 0;
+    const start = () => {
+        if (sourceId)
+            return;
+        sourceId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, LOGO_FRAME_MS, () => {
+            drawing.queue_repaint();
+            return GLib.SOURCE_CONTINUE;
+        });
+    };
+    const stop = () => {
+        if (!sourceId)
+            return;
+        GLib.source_remove(sourceId);
+        sourceId = 0;
+    };
+    drawing.connect('notify::mapped', () => {
+        if (drawing.mapped)
+            start();
+        else
+            stop();
+    });
+    drawing.connect('destroy', stop);
+    if (drawing.mapped)
+        start();
+}
 
 function verticalBox(styleClass = '', spacing = 0) {
     return new St.Widget({
@@ -305,46 +387,86 @@ function createLegacyGauge(window) {
 }
 
 function createWhaleBadge() {
-    const columns = Math.max(...WHALE_PATTERN.map(row => row.length));
-    const rows = WHALE_PATTERN.length;
-    const width = 60;
-    const height = 23;
-    const drawing = new St.DrawingArea({width, height, x_align: Clutter.ActorAlign.CENTER});
+    const drawing = new St.DrawingArea({
+        width: LOGO_WIDTH,
+        height: LOGO_HEIGHT,
+        x_align: Clutter.ActorAlign.START,
+        y_align: Clutter.ActorAlign.CENTER,
+    });
     drawing.connect('repaint', area => {
-        const [w, h] = area.get_surface_size();
+        const [width] = area.get_surface_size();
         const context = area.get_context();
+        const phase = (GLib.get_monotonic_time() / 1000 % LOGO_CYCLE_MS) /
+            LOGO_CYCLE_MS;
+        const cellWidth = width / WHALE_COLUMNS;
+        const cellHeight = WHALE_FIELD_HEIGHT / WHALE_PATTERN.length;
+        // Trailing-down phase keeps the tail inside the canvas at jump apex.
+        const wave = -Math.sin(phase * TAU * 2);
+        let lift = 0;
+        if (phase >= 0.08 && phase < 0.16) {
+            lift = -Math.round(smoothStep((phase - 0.08) / 0.08));
+        } else if (phase >= 0.16 && phase < 0.52) {
+            const progress = (phase - 0.16) / 0.36;
+            lift = Math.round(-1 + (WHALE_JUMP + 1) * 4 * progress * (1 - progress));
+        } else if (phase >= 0.52 && phase < 0.60) {
+            lift = -Math.round(1 - smoothStep((phase - 0.52) / 0.08));
+        }
         context.setSourceRGBA(77 / 255, 107 / 255, 254 / 255, 0.95);
-        const cellWidth = w / columns;
-        const cellHeight = h / rows;
-        WHALE_PATTERN.forEach((row, y) => {
-            for (let x = 0; x < row.length; x++) {
-                if (row[x] === '#')
-                    context.rectangle(x * cellWidth, y * cellHeight,
-                        cellWidth * 0.92, cellHeight * 0.92);
+        WHALE_PATTERN.forEach((row, rowIndex) => {
+            for (let column = WHALE_OFFSET; column < row.length; column++) {
+                if (row[column] !== '#')
+                    continue;
+                const offset = column - WHALE_OFFSET;
+                let tail = 0;
+                if (rowIndex <= WHALE_TAIL_ROWS && offset >= WHALE_TAIL_START) {
+                    const taper = (offset - WHALE_TAIL_START) /
+                        (WHALE_COLUMNS - 1 - WHALE_TAIL_START);
+                    tail = Math.round(wave * WHALE_TAIL_SWING * taper);
+                }
+                context.rectangle(offset * cellWidth,
+                    WHALE_BASE_TOP + rowIndex * cellHeight + tail - lift,
+                    cellWidth * 0.92, cellHeight * 0.92);
             }
         });
         context.fill();
+        const dust = Math.max(0,
+            1 - Math.abs(phase - 0.16) / 0.045,
+            1 - Math.abs(phase - 0.54) / 0.045);
+        if (dust > 0) {
+            context.setSourceRGBA(77 / 255, 107 / 255, 254 / 255, 0.4 * dust);
+            const ground = WHALE_BASE_TOP + WHALE_FIELD_HEIGHT + 1;
+            for (let index = 0; index < 3; index++) {
+                context.rectangle(width / 2 - 8 + index * 8,
+                    ground - (index % 2) * 2, 2, 2);
+            }
+            context.fill();
+        }
     });
+    animateDrawing(drawing);
     return drawing;
 }
 
 function createKimiBlob() {
     const grid = 25;
-    const width = 30;
-    const height = 30;
+    const diameter = 30;
     const drawing = new St.DrawingArea({
-        width,
-        height,
+        width: LOGO_WIDTH,
+        height: LOGO_HEIGHT,
         x_align: Clutter.ActorAlign.START,
         y_align: Clutter.ActorAlign.CENTER,
     });
     drawing.connect('repaint', area => {
-        const [w, h] = area.get_surface_size();
+        const [, height] = area.get_surface_size();
         const context = area.get_context();
-        const cx = w / 2;
-        const cy = h / 2;
-        const radius = Math.min(w, h) / 2 - 1;
-        const haloRadius = Math.min(w, h) / 2;
+        const phase = (GLib.get_monotonic_time() / 1000 % LOGO_CYCLE_MS) /
+            LOGO_CYCLE_MS;
+        const eye = eyeShift(phase);
+        const blink = phase > 0.88 && phase < 0.96
+            ? Math.sin((phase - 0.88) / 0.08 * Math.PI) : 0;
+        const cx = diameter / 2;
+        const cy = height / 2;
+        const radius = diameter / 2 - 1;
+        const haloRadius = diameter / 2;
         const halo = new Cairo.RadialGradient(cx, cy, radius * 0.85, cx, cy, haloRadius);
         halo.addColorStopRGBA(0, KIMI_ARC_COLOR[0] / 255, KIMI_ARC_COLOR[1] / 255,
             KIMI_ARC_COLOR[2] / 255, 0.16);
@@ -353,33 +475,41 @@ function createKimiBlob() {
         context.setSource(halo);
         context.arc(cx, cy, haloRadius, 0, TAU);
         context.fill();
-        const cell = Math.min(w, h) / grid;
-        const inEye = (nx, ny) => {
-            const ex = (Math.abs(nx) - 0.14) / 0.045;
-            const ey = (ny + 0.06) / 0.11;
-            return ex * ex + ey * ey <= 1;
-        };
-        for (const pass of ['body', 'eyes']) {
-            if (pass === 'body')
-                context.setSourceRGBA(KIMI_ARC_COLOR[0] / 255, KIMI_ARC_COLOR[1] / 255,
-                    KIMI_ARC_COLOR[2] / 255, 0.96);
-            else
-                context.setSourceRGBA(0.92, 0.97, 1, 0.98);
-            for (let gy = 0; gy < grid; gy++) {
-                for (let gx = 0; gx < grid; gx++) {
-                    const nx = (gx + 0.5) / grid - 0.5;
-                    const ny = (gy + 0.5) / grid - 0.5;
-                    if (Math.hypot(nx, ny) > 0.46)
-                        continue;
-                    if ((pass === 'eyes') !== inEye(nx, ny))
-                        continue;
-                    context.rectangle(cx + nx * 2 * radius - cell / 2,
-                        cy + ny * 2 * radius - cell / 2, cell * 0.96, cell * 0.96);
+        const cell = diameter / grid;
+        context.setSourceRGBA(KIMI_ARC_COLOR[0] / 255, KIMI_ARC_COLOR[1] / 255,
+            KIMI_ARC_COLOR[2] / 255, 0.96);
+        for (let gy = 0; gy < grid; gy++) {
+            for (let gx = 0; gx < grid; gx++) {
+                const nx = (gx + 0.5) / grid - 0.5;
+                const ny = (gy + 0.5) / grid - 0.5;
+                if (Math.hypot(nx, ny) > 0.46)
+                    continue;
+                context.rectangle(cx + nx * diameter - cell / 2,
+                    cy + ny * diameter - cell / 2, cell * 0.96, cell * 0.96);
+            }
+        }
+        context.fill();
+        // Eyes live on the same 25x25 grid as the body: two 2x5 cell
+        // rectangles that shift by whole cells, so they never look pasted on.
+        const eyeRows = Math.max(0, 5 - Math.round(blink * 5));
+        if (eyeRows > 0) {
+            const eyeTop = 9 + Math.floor((5 - eyeRows) / 2) + eye.y;
+            context.setSourceRGBA(0.92, 0.97, 1, 0.98);
+            for (const baseX of [8, 15]) {
+                for (let row = 0; row < eyeRows; row++) {
+                    for (let column = 0; column < 2; column++) {
+                        const gx = baseX + eye.x + column;
+                        const gy = eyeTop + row;
+                        context.rectangle(cx + ((gx + 0.5) / grid - 0.5) * diameter - cell / 2,
+                            cy + ((gy + 0.5) / grid - 0.5) * diameter - cell / 2,
+                            cell * 0.96, cell * 0.96);
+                    }
                 }
             }
             context.fill();
         }
     });
+    animateDrawing(drawing);
     return drawing;
 }
 
@@ -845,11 +975,11 @@ export class AgentCard {
         }
     }
 
-    _addDialRow(row, windows) {
+    _addDialRow(container, windows) {
         const dialRow = horizontalBox('agent-pulse-dial-row', 6);
         dialRow.layout_manager.homogeneous = true;
         windows.forEach((window, index) => dialRow.add_child(createDialColumn(window, index)));
-        row.cloud.add_child(dialRow);
+        container.add_child(dialRow);
     }
 
     _addPrimaryQuota(row, window) {
@@ -869,7 +999,7 @@ export class AgentCard {
         row.cloud.add_child(hero);
     }
 
-    _addSecondaryQuota(row, window) {
+    _addSecondaryQuota(container, window) {
         const ratio = quotaRatio(window);
         const box = verticalBox('agent-pulse-quota-row', 4);
         const top = horizontalBox('', 8);
@@ -900,17 +1030,17 @@ export class AgentCard {
         const detailLabel = label(details, 'agent-pulse-muted', true);
         detailLabel.clutter_text.line_wrap = true;
         box.add_child(detailLabel);
-        row.cloud.add_child(box);
+        container.add_child(box);
     }
 
     _addBalance(row, balance) {
         row.cloud.y_align = Clutter.ActorAlign.FILL;
+        const head = horizontalBox('agent-pulse-retro-head', 8);
+        head.add_child(createWhaleBadge());
+        head.add_child(label(balance.currency, 'agent-pulse-currency'));
+        row.cloud.add_child(head);
         const box = verticalBox('agent-pulse-retro-card', 5);
         box.y_expand = true;
-        const top = horizontalBox('agent-pulse-retro-head', 6);
-        top.add_child(createWhaleBadge());
-        top.add_child(label(balance.currency, 'agent-pulse-currency'));
-        box.add_child(top);
         const items = [
             ['充值余额', balance.toppedUp, SEGMENT_COLORS.green, false],
             ['赠送余额', balance.granted, SEGMENT_COLORS.green, false],
@@ -974,16 +1104,28 @@ export class AgentCard {
                 this._addPrimaryQuota(row, windows[primaryIndex]);
                 windows.forEach((window, index) => {
                     if (index !== primaryIndex)
-                        this._addSecondaryQuota(row, window);
+                        this._addSecondaryQuota(row.cloud, window);
                 });
             } else {
                 const withDuration = windows.filter(window => windowDuration(window) !== null);
                 const dialWindows = (withDuration.length > 0 ? withDuration : windows).slice(0, 2);
+                // Pin the mascot to the top-left like the whale, while the
+                // gauges stay vertically centred in the remaining space.
+                row.cloud.y_align = Clutter.ActorAlign.FILL;
                 row.cloud.add_child(createKimiBlob());
-                this._addDialRow(row, dialWindows);
+                const contentFrame = new St.Widget({
+                    layout_manager: new Clutter.BinLayout(),
+                    x_expand: true,
+                    y_expand: true,
+                });
+                const content = verticalBox('', 4);
+                content.y_align = Clutter.ActorAlign.CENTER;
+                contentFrame.add_child(content);
+                row.cloud.add_child(contentFrame);
+                this._addDialRow(content, dialWindows);
                 for (const window of windows) {
                     if (!dialWindows.includes(window))
-                        this._addSecondaryQuota(row, window);
+                        this._addSecondaryQuota(content, window);
                 }
             }
         }

@@ -23,3 +23,8 @@ node_modules/
 .vscode/
 .idea/
 .DS_Store
+
+# 临时验证的图片
+*.gif
+*.png
+*.svg
