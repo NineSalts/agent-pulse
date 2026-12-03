@@ -2,6 +2,7 @@
   "uuid": "agent-pulse@local",
   "name": "Agent Pulse",
   "description": "A privacy-focused desktop dashboard for remote Kimi Code, DeepSeek and GLM quotas and balances. Read-only requests use fixed official HTTPS endpoints, low-frequency polling and system Secret Service. No local file monitoring or telemetry.",
+  "url": "https://github.com/NineSalts/agent-pulse",
   "shell-version": ["51"],
   "settings-schema": "org.gnome.shell.extensions.agent-pulse"
 }
