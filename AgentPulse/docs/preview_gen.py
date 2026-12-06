@@ -24,9 +24,9 @@ GREEN = "#8cffb0"
 AMBER = "#ffc46b"
 MONO = "monospace"
 SANS = "'Noto Sans CJK SC', 'DengXian', sans-serif"
-LOGO_H = 36
-WHALE_FIELD_H = 32
-WHALE_BASE_TOP = 3
+LOGO_H = 44
+WHALE_FIELD_H = 36
+WHALE_BASE_TOP = 4
 WHALE_TAIL_SWING = 4
 WHALE_JUMP = 5
 
@@ -138,7 +138,7 @@ def dial(cx, cy, ratio, time_left, needle):
 
 def whale(x, y, phase=0.0):
     rows = len(WHALE_PATTERN)
-    width, height = 52, WHALE_FIELD_H
+    width, height = 44, WHALE_FIELD_H
     cw, ch = width / WHALE_COLS, height / rows
     wave = -math.sin(phase * math.tau * 2)
     lift = 0
@@ -305,8 +305,8 @@ def build(phase=0.0):
             parts.append(kimi_blob(inner_x, cloud_y, phase))
             dial_top = cloud_y + max(0, (cloud_h - dial_block) / 2 + 6)
             for i, (ratio, left, needle, tag, reset, glow) in enumerate([
-                    (0.64, 0.42, NEEDLE_AMBER, "5H", "8/19 13:48 重置", "glow-amber"),
-                    (0.38, 0.61, NEEDLE_TEAL, "7D", "12/7 09:00 重置", "glow-teal")]):
+                    (0.64, 0.42, NEEDLE_AMBER, "5H", "8/19 13:48", "glow-amber"),
+                    (0.38, 0.61, NEEDLE_TEAL, "7D", "12/7 09:00", "glow-teal")]):
                 cx = inner_x + i * col_w + col_w / 2
                 parts.append(dial(cx, dial_top + DIAL / 2, ratio, left, needle))
                 parts.append(
@@ -321,12 +321,12 @@ def build(phase=0.0):
                     f'<tspan font-family="{SANS}" font-size="11" fill="rgba(110,168,255,0.62)">时间余 </tspan>'
                     f'<tspan font-family="{MONO}" font-size="16" font-weight="700" fill="{BLUE}">'
                     f'{round(left * 100)}%</tspan></text>')
-                parts.append(text(cx, dial_top + DIAL + 64, f"{tag} {reset}", 10,
+                parts.append(text(cx, dial_top + DIAL + 64, f"{tag} {reset}", 9,
                                   "rgba(240,240,241,0.55)", MONO, "400", "middle"))
         elif index == 1:
             pad_x, pad_y = 9, 7
             parts.append(whale(inner_x, cloud_y, phase))
-            pill_x = inner_x + 52 + 8
+            pill_x = inner_x + 44 + 8
             pill_y = cloud_y + (LOGO_H - 14) / 2
             parts.append(f'<rect x="{pill_x}" y="{pill_y}" '
                          f'width="36" height="14" rx="6" fill="none" '

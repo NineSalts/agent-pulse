@@ -34,12 +34,12 @@ const SEGMENT_COLORS = {
     amber: [255, 196, 107],
 };
 const TAU = Math.PI * 2;
-const LOGO_WIDTH = 52;
-const LOGO_HEIGHT = 36;
+const LOGO_WIDTH = 44;
+const LOGO_HEIGHT = 44;
 const LOGO_FRAME_MS = 33;
 const LOGO_CYCLE_MS = 4000;
-const WHALE_FIELD_HEIGHT = 32;
-const WHALE_BASE_TOP = 3;
+const WHALE_FIELD_HEIGHT = 36;
+const WHALE_BASE_TOP = 4;
 const WHALE_TAIL_SWING = 4;
 const WHALE_JUMP = 5;
 
@@ -251,7 +251,7 @@ function formatDialReset(window) {
     if (!window.resetAt)
         return '';
     const date = new Date(window.resetAt);
-    return `${dialTag(window)} ${date.getMonth() + 1}/${date.getDate()} ${formatTime(window.resetAt)} 重置`;
+    return `${dialTag(window)} ${date.getMonth() + 1}/${date.getDate()} ${formatTime(window.resetAt)}`;
 }
 
 function quotaRatio(window) {
@@ -387,7 +387,7 @@ function createDial(window, needleIndex, size = DIAL_SIZE) {
 }
 
 function createDialColumn(window, index, size = DIAL_SIZE, fonts = null) {
-    const sizes = fonts ?? {number: 24, time: 16, reset: 10, caption: 11};
+    const sizes = fonts ?? {number: 24, time: 16, reset: 9, caption: 11};
     const column = verticalBox('agent-pulse-dial-column', 1);
     const {container, ratio, timeLeft, needle} = createDial(window, index, size);
     column.add_child(container);
@@ -1306,7 +1306,7 @@ export class AgentCard {
                 const fonts = {
                     number: Math.max(10, Math.round(24 * scale)),
                     time: Math.max(9, Math.round(16 * scale)),
-                    reset: Math.max(8, Math.round(10 * scale)),
+                    reset: Math.max(8, Math.round(9 * scale)),
                     caption: Math.max(9, Math.round(11 * scale)),
                 };
                 const gap = this._settings.get_int('kimi-dial-gap');
