@@ -9,10 +9,13 @@ import subprocess
 import zipfile
 
 
-def build(source: Path) -> Path:
+def build(source: Path, uuid: str | None = None) -> Path:
     source = source.resolve()
     metadata = json.loads((source / "metadata.json").read_text(encoding="utf-8"))
-    uuid = metadata["uuid"]
+    if uuid is not None:
+        metadata["uuid"] = uuid
+    else:
+        uuid = metadata["uuid"]
     if metadata.get("shell-version") != ["51"]:
         raise SystemExit("metadata.json must target only GNOME Shell 51")
     if not re.fullmatch(r"[A-Za-z0-9._-]+@[A-Za-z0-9._-]+", uuid):
@@ -21,7 +24,7 @@ def build(source: Path) -> Path:
         raise SystemExit("gnome.org cannot be used as the UUID namespace")
 
     schema_dir = source / "schemas"
-    subprocess.run(["glib-compile-schemas", "--strict", str(schema_dir)], check=True)
+    subprocess.run(["glib-compile-schemas", "--strict", "--dry-run", str(schema_dir)], check=True)
     runtime_files = [
         source / "metadata.json",
         source / "extension.js",
@@ -30,8 +33,8 @@ def build(source: Path) -> Path:
         source / "LICENSE",
     ]
     runtime_files += sorted((source / "lib").glob("*.js"))
+    runtime_files += sorted((source / "assets").glob("*"))
     runtime_files += sorted(schema_dir.glob("*.gschema.xml"))
-    runtime_files += [schema_dir / "gschemas.compiled"]
     for path in runtime_files:
         if not path.is_file():
             raise SystemExit(f"Missing runtime file: {path}")
@@ -41,7 +44,11 @@ def build(source: Path) -> Path:
     output = output_dir / f"{uuid}.shell-extension.zip"
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in runtime_files:
-            archive.write(path, path.relative_to(source).as_posix())
+            if path.name == "metadata.json":
+                archive.writestr(path.relative_to(source).as_posix(),
+                                 json.dumps(metadata, ensure_ascii=False, indent=2) + "\n")
+            else:
+                archive.write(path, path.relative_to(source).as_posix())
     print(output)
     return output
 

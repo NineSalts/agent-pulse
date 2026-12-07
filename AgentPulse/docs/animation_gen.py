@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render looping GIF previews for the animated pixel logos."""
+"""Render looping GIF previews for the animated mascots."""
 
 import subprocess
 import tempfile
@@ -19,15 +19,19 @@ def render_card(tmp):
         png_path = tmp / f"card_{index:03d}.png"
         svg = preview_gen.build(phase)
         # A solid backdrop avoids GIF palette banding in the soft radial glow.
-        svg = svg.replace('<rect width="900" height="400" fill="url(#bg)"/>',
-                          '<rect width="900" height="400" fill="#141720"/>')
-        svg = svg.replace('<rect width="900" height="400" fill="url(#glowbg)"/>', '')
+        svg = svg.replace('<rect width="900" height="480" fill="url(#bg)"/>',
+                          '<rect width="900" height="480" fill="#141720"/>')
+        svg = svg.replace('<rect width="900" height="480" fill="url(#glowbg)"/>', '')
         svg_path.write_text(svg, encoding="utf-8")
         subprocess.run(["rsvg-convert", "-z", "2", str(svg_path), "-o", str(png_path)],
                        check=True)
+    card_x = (900 - preview_gen.CARD_W) // 2
+    crop = (f"{(preview_gen.CARD_W + 48) * 2}x"
+            f"{(preview_gen.CARD_H + preview_gen.TODO_H + 40) * 2}+"
+            f"{(card_x - 24) * 2}+40")
     subprocess.run([
         "magick", "-delay", str(DELAY), "-loop", "0", str(tmp / "card_*.png"),
-        "-crop", "1528x560+136+120", "+repage", "+dither", "-layers", "Optimize",
+        "-crop", crop, "+repage", "+dither", "-layers", "Optimize",
         str(OUT / "preview-animation.gif"),
     ], check=True)
 

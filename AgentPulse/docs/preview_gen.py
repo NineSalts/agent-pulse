@@ -3,13 +3,15 @@
 
 import math
 from pathlib import Path
+import xml.etree.ElementTree as ET
 
 OUT = Path(__file__).resolve().parent
 
-CARD_W, CARD_H = 716, 240
-COL_W = 230
+CARD_H = 240
+COL_W = 240
 SPACING = 8
 PAD = 5
+CARD_W = COL_W * 2 + SPACING + PAD * 2
 PROV_PAD_X, PROV_PAD_Y = 9, 4
 HEADER_H = 15
 DIAL = 76
@@ -22,31 +24,12 @@ MUTED = "rgba(240,240,241,0.60)"
 WHALE = "#4d6bfe"
 GREEN = "#8cffb0"
 AMBER = "#ffc46b"
-MONO = "monospace"
-SANS = "'Noto Sans CJK SC', 'DengXian', sans-serif"
+MONO = "'Maple Mono NF CN', monospace"
+SANS = "'Maple Mono NF CN', 'Noto Sans CJK SC', sans-serif"
 LOGO_H = 44
-WHALE_FIELD_H = 36
-WHALE_BASE_TOP = 4
-WHALE_TAIL_SWING = 4
 WHALE_JUMP = 5
-
-WHALE_PATTERN = [
-    "                          ###       #       ",
-    "                          #####  #####      ",
-    "          #########       ############      ",
-    "        ###############     #########       ",
-    "      ####################  ######          ",
-    "      ##############################        ",
-    "      ###############################       ",
-    "      #####       ##############            ",
-    "       ##             #########             ",
-    "         ###           #########            ",
-    "            ###########  #######            ",
-]
-WHALE_OFFSET = min(row.index("#") for row in WHALE_PATTERN if "#" in row)
-WHALE_COLS = max(row.rindex("#") for row in WHALE_PATTERN) + 1 - WHALE_OFFSET
-WHALE_TAIL_START = round(WHALE_COLS * 0.62)
-WHALE_TAIL_ROWS = 4
+TODO_H = 150
+WHALE_ASSET = Path(__file__).resolve().parents[1] / "assets" / "deepseek.svg"
 
 
 def smooth_step(value):
@@ -137,10 +120,6 @@ def dial(cx, cy, ratio, time_left, needle):
 
 
 def whale(x, y, phase=0.0):
-    rows = len(WHALE_PATTERN)
-    width, height = 44, WHALE_FIELD_H
-    cw, ch = width / WHALE_COLS, height / rows
-    wave = -math.sin(phase * math.tau * 2)
     lift = 0
     if 0.08 <= phase < 0.16:
         lift = -round(smooth_step((phase - 0.08) / 0.08))
@@ -149,27 +128,16 @@ def whale(x, y, phase=0.0):
         lift = round(-1 + (WHALE_JUMP + 1) * 4 * progress * (1 - progress))
     elif 0.52 <= phase < 0.60:
         lift = -round(1 - smooth_step((phase - 0.52) / 0.08))
+    root = ET.parse(WHALE_ASSET).getroot()
     rects = []
-    for row_index, row in enumerate(WHALE_PATTERN):
-        for column in range(WHALE_OFFSET, len(row)):
-            if row[column] != "#":
-                continue
-            offset = column - WHALE_OFFSET
-            tail = 0
-            if row_index <= WHALE_TAIL_ROWS and offset >= WHALE_TAIL_START:
-                taper = (offset - WHALE_TAIL_START) / (WHALE_COLS - 1 - WHALE_TAIL_START)
-                tail = round(wave * WHALE_TAIL_SWING * taper)
-            rects.append(f'<rect x="{x + offset * cw:.2f}" '
-                         f'y="{y + WHALE_BASE_TOP + row_index * ch + tail - lift:.2f}" '
-                         f'width="{cw * 0.92:.2f}" height="{ch * 0.92:.2f}" fill="{WHALE}"/>')
-    dust = max(0, 1 - abs(phase - 0.16) / 0.045, 1 - abs(phase - 0.54) / 0.045)
-    if dust > 0:
-        ground = WHALE_BASE_TOP + WHALE_FIELD_H + 1
-        for index in range(3):
-            rects.append(f'<rect x="{x + width / 2 - 8 + index * 8:.2f}" '
-                         f'y="{y + ground - (index % 2) * 2:.2f}" width="2" height="2" '
-                         f'fill="{WHALE}" fill-opacity="{0.4 * dust:.2f}"/>')
-    return "\n".join(rects)
+    for rect in root.iter():
+        if not rect.tag.endswith('rect'):
+            continue
+        rects.append(
+            f'<rect x="{rect.attrib["x"]}" y="{rect.attrib["y"]}" '
+            f'width="{rect.attrib["width"]}" height="{rect.attrib["height"]}"/>')
+    return (f'<g transform="translate({x:.2f},{y + lift:.2f})" fill="{WHALE}" '
+            f'shape-rendering="crispEdges">{"".join(rects)}</g>')
 
 
 def kimi_blob(x, y, phase=0.0):
@@ -242,9 +210,9 @@ def progress(x, y, width, ratio):
     ])
 
 
-def build(phase=0.0):
-    parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="900" height="400" '
-             'viewBox="0 0 900 400">']
+def build(phase=0.0, dialog_open=False):
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="900" height="480" '
+             'viewBox="0 0 900 480">']
     parts.append('''<defs>
       <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stop-color="#1b2233"/><stop offset="1" stop-color="#0c0f16"/>
@@ -274,10 +242,10 @@ def build(phase=0.0):
         <stop offset="1" stop-color="rgba(74,144,255,0)"/>
       </radialGradient>
     </defs>''')
-    parts.append('<rect width="900" height="400" fill="url(#bg)"/>')
-    parts.append('<rect width="900" height="400" fill="url(#glowbg)"/>')
+    parts.append('<rect width="900" height="480" fill="url(#bg)"/>')
+    parts.append('<rect width="900" height="480" fill="url(#glowbg)"/>')
 
-    card_x, card_y = (900 - CARD_W) // 2, 80
+    card_x, card_y = (900 - CARD_W) // 2, 32
     parts.append(f'<rect x="{card_x}" y="{card_y}" width="{CARD_W}" height="{CARD_H}" '
                  f'rx="16" fill="rgba(20,21,23,0.88)"/>')
 
@@ -285,7 +253,7 @@ def build(phase=0.0):
     content_h = CARD_H - 2 * PAD
 
     for index, (name, status) in enumerate([
-            ("Kimi Code", "13:47"), ("DeepSeek", "13:47"), ("GLM", "13:48")]):
+            ("Kimi Code", "13:47"), ("DeepSeek", "13:47")]):
         col_x = content_x + index * (COL_W + SPACING)
         col_y = content_y
         parts.append(f'<rect x="{col_x}" y="{col_y}" width="{COL_W}" height="{content_h}" rx="12" '
@@ -333,12 +301,12 @@ def build(phase=0.0):
                          f'stroke="rgba(120,170,255,0.5)"/>')
             parts.append(text(pill_x + 18, pill_y + 10.5, "CNY",
                               9, "rgba(150,190,255,0.95)", MONO, "700", "middle"))
-            card_y = cloud_y + LOGO_H + 2
-            card_h = cloud_h - LOGO_H - 2
-            parts.append(f'<rect x="{inner_x}" y="{card_y}" width="{inner_w}" height="{card_h}" '
+            ledger_y = cloud_y + LOGO_H + 2
+            ledger_h = cloud_h - LOGO_H - 2
+            parts.append(f'<rect x="{inner_x}" y="{ledger_y}" width="{inner_w}" height="{ledger_h}" '
                          f'rx="10" fill="rgba(255,255,255,0.03)"/>')
-            rows_top = card_y + pad_y
-            row_h = (card_h - pad_y * 2) / 3
+            rows_top = ledger_y + pad_y
+            row_h = (ledger_h - pad_y * 2) / 3
             for i, (title, value, color, glow) in enumerate([
                     ("充值余额", "12.30", GREEN, "glow-green"),
                     ("赠送余额", "5.00", GREEN, "glow-green"),
@@ -367,14 +335,84 @@ def build(phase=0.0):
             parts.append(text(inner_x, top + 132, "剩余 94K / 160K · 12/7 09:00 重置", 9,
                               MUTED, SANS))
 
+    todo_y = card_y + CARD_H + 8
+    parts.append(f'<rect x="{card_x}" y="{todo_y}" width="{CARD_W}" height="{TODO_H}" '
+                 f'rx="16" fill="rgba(20,21,23,0.88)"/>')
+    count_x, count_y, count_w = card_x + 10, todo_y + 8, 72
+    parts.append(f'<rect x="{count_x}" y="{count_y}" width="{count_w}" height="134" rx="10" '
+                 f'fill="rgba(74,144,255,0.055)"/>')
+    parts.append(text(count_x + count_w / 2 - 4, todo_y + 71, "2", 32, BLUE, MONO, "700", "middle", "glow-blue"))
+    parts.append(text(count_x + count_w / 2 + 11, todo_y + 75, "项", 9,
+                      "rgba(110,168,255,0.76)", SANS, "600", "middle"))
+    parts.append(text(count_x + count_w / 2, todo_y + 104, "待办", 11,
+                      "rgba(110,168,255,0.72)", SANS, "600", "middle"))
+    main_x = count_x + count_w + 12 + 8
+    main_w = card_x + CARD_W - 10 - main_x
+    list_w = main_w - 42
+    parts.append(f'<rect x="{main_x}" y="{todo_y + 8}" width="{list_w}" height="134" rx="8" '
+                 f'fill="rgba(255,255,255,0.025)"/>')
+    add_x = main_x + main_w - 26
+    parts.append(f'<rect x="{add_x:.1f}" y="{todo_y + 8}" width="26" height="26" rx="8" '
+                 f'fill="rgba(74,144,255,0.16)" stroke="rgba(74,144,255,0.30)"/>')
+    parts.append(text(add_x + 13, todo_y + 27, "+", 18, "#8db8ff", MONO, "600", "middle"))
+    for button_y, content in [(todo_y + 40, "×"), (todo_y + 72, "↻")]:
+        parts.append(f'<rect x="{add_x:.1f}" y="{button_y}" width="26" height="26" rx="8" '
+                     f'fill="rgba(74,144,255,0.16)" stroke="rgba(74,144,255,0.30)"/>')
+        parts.append(text(add_x + 13, button_y + 19, content, 18, "#8db8ff", MONO, "600", "middle"))
+    for index, (content, completed) in enumerate([
+            ("在办公助手内添加 API 用量仪表、签名…", False),
+            ("调优显示界面、测试文件记录路径", True),
+            ("整理下周组会汇报与实验数据", False)]):
+        row_y = todo_y + 8 + index * 28
+        check_y = row_y + 5
+        parts.append(f'<rect x="{main_x}" y="{row_y}" width="{list_w}" height="28" rx="6" '
+                     f'fill="rgba(255,255,255,0.025)"/>')
+        parts.append(f'<clipPath id="todo-row-{index}"><rect x="{main_x}" y="{row_y}" '
+                     f'width="{list_w}" height="28" rx="6"/></clipPath>')
+        parts.append(f'<g clip-path="url(#todo-row-{index})">')
+        parts.append(f'<rect x="{main_x + 4}" y="{check_y}" width="18" height="18" rx="5" '
+                     f'fill="{BLUE if completed else "rgba(255,255,255,0.025)"}" '
+                     f'stroke="{BLUE if completed else "rgba(110,168,255,0.45)"}"/>')
+        if completed:
+            parts.append(text(main_x + 13, check_y + 14, "✓", 13, "#f4f8ff", MONO, "700", "middle"))
+        color = "rgba(240,240,241,0.38)" if completed else "rgba(240,240,241,0.88)"
+        parts.append(text(main_x + 32, row_y + 19, content, 14, color, SANS))
+        if completed:
+            parts.append(f'<line x1="{main_x + 32}" y1="{row_y + 14}" x2="{main_x + 196}" '
+                         f'y2="{row_y + 14}" stroke="rgba(240,240,241,0.30)"/>')
+        parts.append('</g>')
+    if dialog_open:
+        dialog_x = max(10, min(900 - 370, add_x + 26 - 360))
+        dialog_y = todo_y + 42
+        parts.append(f'<rect x="{dialog_x}" y="{dialog_y}" width="360" height="150" rx="14" '
+                     f'fill="rgba(24,25,28,0.96)" stroke="rgba(255,255,255,0.08)"/>')
+        parts.append(text(dialog_x + 16, dialog_y + 29, "添加待办", 14,
+                          "rgba(240,240,241,0.92)", SANS, "650"))
+        parts.append(f'<rect x="{dialog_x + 16}" y="{dialog_y + 44}" width="328" height="34" rx="7" '
+                     f'fill="rgba(255,255,255,0.045)" stroke="rgba(74,144,255,0.55)"/>')
+        parts.append(text(dialog_x + 25, dialog_y + 66, "输入待办内容", 13,
+                          "rgba(240,240,241,0.42)", SANS))
+        button_y = dialog_y + 92
+        parts.append(f'<rect x="{dialog_x + 16}" y="{button_y}" width="160" height="32" rx="8" '
+                     f'fill="rgba(255,255,255,0.045)" stroke="rgba(255,255,255,0.08)"/>')
+        parts.append(text(dialog_x + 96, button_y + 21, "取消", 13,
+                          "rgba(240,240,241,0.78)", SANS, "600", "middle"))
+        parts.append(f'<rect x="{dialog_x + 184}" y="{button_y}" width="160" height="32" rx="8" '
+                     f'fill="rgba(74,144,255,0.22)" stroke="rgba(74,144,255,0.42)"/>')
+        parts.append(text(dialog_x + 264, button_y + 21, "添加", 13,
+                          "#d9e8ff", SANS, "600", "middle"))
+
     parts.append('</svg>')
     return "\n".join(parts)
 
 
 def main():
     svg_path = OUT / "preview.svg"
+    dialog_path = OUT / "preview-dialog.svg"
     svg_path.write_text(build(), encoding="utf-8")
+    dialog_path.write_text(build(dialog_open=True), encoding="utf-8")
     print(svg_path)
+    print(dialog_path)
 
 
 if __name__ == "__main__":

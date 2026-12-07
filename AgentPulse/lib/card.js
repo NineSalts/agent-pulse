@@ -38,34 +38,9 @@ const LOGO_WIDTH = 44;
 const LOGO_HEIGHT = 44;
 const LOGO_FRAME_MS = 33;
 const LOGO_CYCLE_MS = 4000;
-const WHALE_FIELD_HEIGHT = 36;
-const WHALE_BASE_TOP = 4;
-const WHALE_TAIL_SWING = 4;
 const WHALE_JUMP = 5;
-
-// 像素鲸鱼图案参考 dsh-billing-tui 的 ASCII 鲸鱼小票，逐格绘制成像素图形。
-const WHALE_PATTERN = [
-    '                          ###       #       ',
-    '                          #####  #####      ',
-    '          #########       ############      ',
-    '        ###############     #########       ',
-    '      ####################  ######          ',
-    '      ##############################        ',
-    '      ###############################       ',
-    '      #####       ##############            ',
-    '       ##             #########             ',
-    '         ###           #########            ',
-    '            ###########  #######            ',
-];
-
-// The reference receipt is padded with spaces; trim them so the whale's
-// visible pixels start at the very left of the drawing area, matching Kimi.
-const WHALE_OFFSET = Math.min(...WHALE_PATTERN.map(row => row.indexOf('#')).filter(index => index >= 0));
-const WHALE_COLUMNS = Math.max(...WHALE_PATTERN.map(row => row.lastIndexOf('#'))) + 1 - WHALE_OFFSET;
-// The fluke is the upper-right part of the reference pattern; the head is on
-// the left, so only this region may move.
-const WHALE_TAIL_START = Math.round(WHALE_COLUMNS * 0.62);
-const WHALE_TAIL_ROWS = 4;
+const DEEPSEEK_ICON = Gio.FileIcon.new(Gio.File.new_for_uri(
+    import.meta.url.replace(/\/lib\/card\.js(?:[?#].*)?$/, '/assets/deepseek.svg')));
 
 function smoothStep(value) {
     const clamped = Math.max(0, Math.min(1, value));
@@ -104,13 +79,13 @@ function eyeShift(phase) {
 
 // Repaint only while the logo is on screen: hidden cards and overview mode
 // must not keep waking the shell for animation frames.
-function animateDrawing(drawing) {
+function animateActor(actor, frame) {
     let sourceId = 0;
     const start = () => {
         if (sourceId)
             return;
         sourceId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, LOGO_FRAME_MS, () => {
-            drawing.queue_repaint();
+            frame();
             return GLib.SOURCE_CONTINUE;
         });
     };
@@ -120,15 +95,31 @@ function animateDrawing(drawing) {
         GLib.source_remove(sourceId);
         sourceId = 0;
     };
-    drawing.connect('notify::mapped', () => {
-        if (drawing.mapped)
+    actor.connect('notify::mapped', () => {
+        if (actor.mapped)
             start();
         else
             stop();
     });
-    drawing.connect('destroy', stop);
-    if (drawing.mapped)
+    actor.connect('destroy', stop);
+    if (actor.mapped)
         start();
+}
+
+function animateDrawing(drawing) {
+    animateActor(drawing, () => drawing.queue_repaint());
+}
+
+function whaleLift(phase) {
+    if (phase >= 0.08 && phase < 0.16)
+        return -Math.round(smoothStep((phase - 0.08) / 0.08));
+    if (phase >= 0.16 && phase < 0.52) {
+        const progress = (phase - 0.16) / 0.36;
+        return Math.round(-1 + (WHALE_JUMP + 1) * 4 * progress * (1 - progress));
+    }
+    if (phase >= 0.52 && phase < 0.60)
+        return -Math.round(1 - smoothStep((phase - 0.52) / 0.08));
+    return 0;
 }
 
 // Layout used by Kimi: the mascot is overlaid at the top-left while the dial
@@ -469,63 +460,27 @@ function createLegacyGauge(window) {
 }
 
 function createWhaleBadge() {
-    const drawing = new St.DrawingArea({
+    const badge = new St.Widget({
+        style_class: 'agent-pulse-deepseek-logo',
+        layout_manager: new Clutter.BinLayout(),
         width: LOGO_WIDTH,
         height: LOGO_HEIGHT,
         x_align: Clutter.ActorAlign.START,
         y_align: Clutter.ActorAlign.CENTER,
     });
-    drawing.connect('repaint', area => {
-        const [width] = area.get_surface_size();
-        const context = area.get_context();
-        const phase = (GLib.get_monotonic_time() / 1000 % LOGO_CYCLE_MS) /
-            LOGO_CYCLE_MS;
-        const cellWidth = width / WHALE_COLUMNS;
-        const cellHeight = WHALE_FIELD_HEIGHT / WHALE_PATTERN.length;
-        // Trailing-down phase keeps the tail inside the canvas at jump apex.
-        const wave = -Math.sin(phase * TAU * 2);
-        let lift = 0;
-        if (phase >= 0.08 && phase < 0.16) {
-            lift = -Math.round(smoothStep((phase - 0.08) / 0.08));
-        } else if (phase >= 0.16 && phase < 0.52) {
-            const progress = (phase - 0.16) / 0.36;
-            lift = Math.round(-1 + (WHALE_JUMP + 1) * 4 * progress * (1 - progress));
-        } else if (phase >= 0.52 && phase < 0.60) {
-            lift = -Math.round(1 - smoothStep((phase - 0.52) / 0.08));
-        }
-        context.setSourceRGBA(77 / 255, 107 / 255, 254 / 255, 0.95);
-        WHALE_PATTERN.forEach((row, rowIndex) => {
-            for (let column = WHALE_OFFSET; column < row.length; column++) {
-                if (row[column] !== '#')
-                    continue;
-                const offset = column - WHALE_OFFSET;
-                let tail = 0;
-                if (rowIndex <= WHALE_TAIL_ROWS && offset >= WHALE_TAIL_START) {
-                    const taper = (offset - WHALE_TAIL_START) /
-                        (WHALE_COLUMNS - 1 - WHALE_TAIL_START);
-                    tail = Math.round(wave * WHALE_TAIL_SWING * taper);
-                }
-                context.rectangle(offset * cellWidth,
-                    WHALE_BASE_TOP + rowIndex * cellHeight + tail - lift,
-                    cellWidth * 0.92, cellHeight * 0.92);
-            }
-        });
-        context.fill();
-        const dust = Math.max(0,
-            1 - Math.abs(phase - 0.16) / 0.045,
-            1 - Math.abs(phase - 0.54) / 0.045);
-        if (dust > 0) {
-            context.setSourceRGBA(77 / 255, 107 / 255, 254 / 255, 0.4 * dust);
-            const ground = WHALE_BASE_TOP + WHALE_FIELD_HEIGHT + 1;
-            for (let index = 0; index < 3; index++) {
-                context.rectangle(width / 2 - 8 + index * 8,
-                    ground - (index % 2) * 2, 2, 2);
-            }
-            context.fill();
-        }
+    const icon = new St.Icon({
+        gicon: DEEPSEEK_ICON,
+        icon_size: LOGO_WIDTH,
+        x_align: Clutter.ActorAlign.CENTER,
+        y_align: Clutter.ActorAlign.CENTER,
     });
-    animateDrawing(drawing);
-    return drawing;
+    icon.set_style('color: #4d6bfe;');
+    badge.add_child(icon);
+    animateActor(badge, () => {
+        const phase = (GLib.get_monotonic_time() / 1000 % LOGO_CYCLE_MS) / LOGO_CYCLE_MS;
+        icon.translation_y = whaleLift(phase);
+    });
+    return badge;
 }
 
 function createKimiBlob() {
@@ -640,8 +595,9 @@ function createCurrencyCell(currency, width) {
 }
 
 export class AgentCard {
-    constructor(settings) {
+    constructor(settings, {onGeometryChange = null} = {}) {
         this._settings = settings;
+        this._onGeometryChange = onGeometryChange;
         this._providerRows = new Map();
         this._snapshots = new Map();
         this._press = null;
@@ -695,6 +651,7 @@ export class AgentCard {
         this._interfaceSettings.disconnect(this._interfaceSignal);
         this._providerRows.clear();
         this._snapshots.clear();
+        this._onGeometryChange = null;
         this.actor.destroy();
         this.actor = null;
     }
@@ -883,6 +840,16 @@ export class AgentCard {
         }
         const [clampedX, clampedY] = this._clampPosition(x, y, width, height);
         this.actor.set_position(clampedX, clampedY);
+        this._emitGeometry();
+    }
+
+    _emitGeometry() {
+        this._onGeometryChange?.({
+            x: this.actor.x,
+            y: this.actor.y,
+            width: this.actor.width,
+            height: this.actor.height,
+        });
     }
 
     _workArea(x, y) {
@@ -1017,9 +984,11 @@ export class AgentCard {
             this.actor.set_size(width, height);
             const [clampedX, clampedY] = this._clampPosition(this.actor.x, this.actor.y, width, height);
             this.actor.set_position(clampedX, clampedY);
+            this._emitGeometry();
         } else if (event.get_state() & Clutter.ModifierType.MOD1_MASK) {
             const [nextX, nextY] = this._snapPosition(press.baseX + deltaX, press.baseY + deltaY);
             this.actor.set_position(nextX, nextY);
+            this._emitGeometry();
         }
     }
 

@@ -7,6 +7,7 @@
     <key name="position-y" type="i"><default>-1</default><range min="-1" max="100000"/><summary>Card Y position</summary></key>
     <key name="card-width" type="i"><default>230</default><range min="210" max="480"/><summary>Card width</summary></key>
     <key name="card-height" type="i"><default>240</default><range min="210" max="520"/><summary>Card height</summary></key>
+    <key name="todo-height" type="i"><default>150</default><range min="112" max="360"/><summary>Todo card height</summary></key>
     <key name="kimi-dial-size" type="i"><default>76</default><range min="48" max="120"/><summary>Kimi dial size</summary></key>
     <key name="kimi-dial-gap" type="i"><default>8</default><range min="0" max="30"/><summary>Gap between Kimi dials</summary></key>
     <key name="kimi-dial-font" type="i"><default>100</default><range min="70" max="160"/><summary>Kimi dial font scale percent</summary></key>

@@ -4,7 +4,7 @@
 
 **把 Kimi Code、DeepSeek、GLM 的额度与余额，安静地放在 GNOME 桌面上。**
 
-一张原生 GNOME Shell 51 桌面卡片 · 只读远程快照 · 密钥进系统钥匙串 · 无遥测
+原生 GNOME Shell 51 用量与待办卡片 · 科研助手备忘录联动 · 密钥进系统钥匙串 · 无遥测
 
 [![GNOME Shell 51](https://img.shields.io/badge/GNOME%20Shell-51-4A86CF?logo=gnome&logoColor=white)](https://www.gnome.org/)
 [![Fedora 45](https://img.shields.io/badge/Fedora-45-51A2DA?logo=fedora&logoColor=white)](https://fedoraproject.org/)
@@ -22,7 +22,8 @@
 ## 为什么值得一试
 
 - **三家用量，一张卡片。** Kimi Code 的套餐窗口、DeepSeek 的分币种余额、GLM 的 Coding Plan 额度，横向排在同一张桌面卡片里，不用反复切网页或终端。
-- **不是普通小组件。** Kimi 用双圆环仪表同时显示“已用额度”和“时间进度”；GLM 用主仪表加窗口进度条；DeepSeek 用像素鲸鱼和复古绿光数码字展示余额。
+- **不是普通小组件。** Kimi 用双圆环仪表同时显示“已用额度”和“时间进度”；GLM 用主仪表加窗口进度条；DeepSeek 用官方轮廓像素鲸和复古绿光数码字展示余额。
+- **待办就在仪表下方。** 与科研助手共享备忘录，左侧显示未完成数量，右侧可添加、勾选和滚动查看；固定单行省略，宽度跟随用量卡，高度独立可调。
 - **真的能留在桌面上。** 按住 Alt 拖动、40 像素网格吸附、右下角缩放、单击切换“置顶 / 桌面层”，位置和尺寸都会持久化。
 - **按你的节奏刷新。** 默认 60 秒一次，可在 30–3600 秒之间调整；没有刷新按钮，也不会在断网、锁屏或扩展禁用时偷偷请求。
 - **密钥默认不露面。** 密钥存进系统 Secret Service，输入框默认遮罩；只有你点击“查看”时才读取显示，关闭窗口立即清空。
@@ -74,23 +75,23 @@ gnome-extensions enable agent-pulse@local
 gnome-extensions prefs agent-pulse@local
 ```
 
-卡片默认出现在主显示器右上角。扩展不会在顶栏添加图标，卡片本身也没有按钮或滚动区。
+卡片默认出现在主显示器右上角。扩展不会在顶栏添加图标；用量卡没有按钮，下方待办卡提供弹窗添加、勾选和必要的列表滚动。
 
 如果卡片没有出现，先确认已经注销重登，再用 `gnome-extensions info agent-pulse@local` 检查状态；更多排查步骤见[安装与使用说明](AgentPulse/安装与使用说明.md)。
 
 <details>
 <summary>不想用安装脚本？用运行时 ZIP</summary>
 
-仓库根目录的 `AgentPulse-EGO提交包.zip` 只包含运行时必要文件。在仓库根目录执行：
+仓库根目录的 `AgentPulse-EGO提交包.zip` 是 EGO 提交形态，只包含运行时必要文件，UUID 为 `agent-pulse@ninesalts`。在仓库根目录执行：
 
 ```bash
 gnome-extensions install --force AgentPulse-EGO提交包.zip
 # 注销并重新登录后：
-gnome-extensions enable agent-pulse@local
-gnome-extensions prefs agent-pulse@local
+gnome-extensions enable agent-pulse@ninesalts
+gnome-extensions prefs agent-pulse@ninesalts
 ```
 
-这个 ZIP 的 UUID 仍是 `agent-pulse@local`，适合手动安装，不代表已经通过 extensions.gnome.org 审核。
+该包可用于 extensions.gnome.org 提交与手动安装，但“能打包”不代表已经通过人工审核。
 
 </details>
 
@@ -113,11 +114,11 @@ gnome-extensions prefs agent-pulse@local
 
 > GLM 的监控端点并非承诺长期稳定的公开 OpenAPI。首版面向 Coding Plan 个人版，团队版不保证兼容；响应结构变化时会显示“暂不支持”。
 
-## 桌面上的像素彩蛋
+## 桌面上的彩蛋
 
-Kimi 卡片上有一只密集网格绘制的像素团子，会大幅左右扫视、斜上方看并周期性眨眼；DeepSeek 卡片上是一只加高比例的像素鲸鱼，会整只下蹲、腾空、落地，同时摆动尾鳍。动画只在卡片可见时运行，进入总览或隐藏卡片就停下。
+Kimi 卡片上有一只密集网格绘制的像素团子，会大幅左右扫视、斜上方看并周期性眨眼；DeepSeek 使用由官方轮廓转换的像素鲸鱼，保留下蹲、腾空、落地动画。动画只在卡片可见时运行，进入总览或隐藏卡片就停下。
 
-<img src="AgentPulse/docs/logos-animation.gif" alt="Kimi 像素团子与 DeepSeek 像素鲸鱼动图" width="85%">
+<img src="AgentPulse/docs/logos-animation.gif" alt="Kimi 像素团子与 DeepSeek 鲸鱼动图" width="85%">
 
 ## 状态怎么读
 
@@ -136,8 +137,12 @@ Kimi 卡片上有一只密集网格绘制的像素团子，会大幅左右扫视
 | 操作 | 效果 |
 | --- | --- |
 | 按住 `Alt` 拖动卡片 | 移动卡片，位置吸附到 40 像素桌面网格 |
-| 单击卡片 | 在“置顶”（浮于所有窗口之上，边框高亮）与“桌面层”之间切换，状态持久化 |
-| 拖动卡片右下角 26 像素区域 | 调整卡片大小 |
+| 单击用量卡空白处 | 在“置顶”（浮于所有窗口之上，边框高亮）与“桌面层”之间切换，状态持久化；待办区不切换置顶 |
+| 拖动卡片右下角 | 调整用量卡大小或待办卡高度 |
+| 点击待办卡右侧按钮栏 `+` | 打开弹窗新增科研助手备忘录待办 |
+| 点击 `×` 切换删除模式 | 每条待办左侧变为删除按钮，点击后删除对应条目 |
+| 点击 `↻` | 立即重新读取科研助手共享备忘录 |
+| 待办左侧方框 | 完成或恢复对应事项，自动写回共享 JSON |
 | 偏好设置 | 1 像素微调位置、调整栏宽与高度、主题、背景不透明度、刷新间隔 |
 | 打开总览 | 卡片自动隐藏；可在偏好设置中恢复显示 |
 | 多显示器 / 工作区变化 | 卡片自动约束到可见区域 |
@@ -150,7 +155,7 @@ Kimi 卡片上有一只密集网格绘制的像素团子，会大幅左右扫视
 - 只允许代码中固定的四个 HTTPS 端点，没有可接收凭据的自定义转发地址。
 - 请求为只读 `GET`，禁止自动重定向，不执行交易或修改远端数据。
 - 单个响应在解析前检查 1 MiB 大小上限，请求超时为 20 秒。
-- **不扫描本地会话、项目文件、提示词或 JSONL，也不读取 Kimi OAuth 凭据文件。**
+- **不扫描本地会话、项目文件、提示词或 JSONL，也不读取 Kimi OAuth 凭据文件。** 本地仅读写科研助手共享的 `weekly-memos.json`，并监听其所在目录以同步修改。
 - 无遥测、广告、第三方分析 SDK、远程脚本或任意 Shell 命令执行。
 - 失败后使用指数退避和少量随机抖动；HTTP 429 会处理有效的数字型 `Retry-After`。
 - 网络不可用、会话锁定或扩展禁用时不发起新请求；禁用扩展会同步清理定时器、信号、网络会话、卡片和指示器。
@@ -184,7 +189,10 @@ AgentPulse/
 ├── extension.js        # 扩展入口：卡片、云端客户端、生命周期
 ├── prefs.js            # GNOME 偏好设置
 ├── lib/
-│   ├── card.js         # 桌面卡片、仪表与像素绘制
+│   ├── card.js         # 用量卡片、仪表与品牌徽标
+│   ├── todo-card.js    # 待办卡片与交互
+│   ├── memo-store.js   # 共享备忘录异步读写与监听
+│   ├── memo.js         # 备忘录数据解析与更新
 │   ├── cloud.js        # 固定端点请求、退避、缓存
 │   ├── secrets.js      # libsecret 密钥存取
 │   └── usage.js        # 响应解析与快照规范化
@@ -212,7 +220,7 @@ AgentPulse/
 
 ## English
 
-Agent Pulse is a native GNOME Shell 51 desktop card that keeps your remote **Kimi Code, DeepSeek and GLM** quotas and balances in sight. It uses fixed official read-only HTTPS endpoints, stores keys in the system Secret Service, never scans local sessions or project files, and ships no telemetry. Early preview for Fedora 45 / GNOME Shell 51.
+Agent Pulse is a native GNOME Shell 51 dashboard for remote **Kimi Code, DeepSeek and GLM** quotas and balances, with two-way Research Office Assistant memo sync. It uses fixed official read-only HTTPS endpoints, stores keys in the system Secret Service, and ships no telemetry. Its only local file integration is the shared `weekly-memos.json`. Early preview for Fedora 45 / GNOME Shell 51.
 
 ## 许可
 

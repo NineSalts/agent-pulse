@@ -75,16 +75,17 @@ export default class AgentPulsePreferences extends ExtensionPreferences {
         });
         const appearance = new Adw.PreferencesGroup({
             title: '桌面卡片',
-            description: '横向自适应布局，无按钮、无滚动区。按住 Alt 拖动卡片，位置吸附到 40 像素桌面网格；点击卡片在置顶与桌面层之间切换；拖动右下角缩放。需要像素级微调时，在下方设置精确位置。',
+            description: '用量卡与待办卡同宽并纵向排列。按住 Alt 拖动，位置吸附到 40 像素桌面网格；点击用量卡空白处在置顶与桌面层之间切换，待办区不切换置顶；拖动各自右下角调整尺寸。',
         });
         bindSwitch(appearance, settings, 'card-visible', '显示桌面卡片');
         bindSwitch(appearance, settings, 'on-top', '卡片置顶显示',
-            '置顶时浮于所有窗口之上，再次点击卡片返回桌面层');
+            '置顶时浮于所有窗口之上，再次点击用量卡空白处返回桌面层');
         comboRow(appearance, settings, 'theme', '配色模式', ['跟随系统', '深色', '浅色'],
             ['system', 'dark', 'light']);
         spinRow(appearance, settings, 'opacity', '背景不透明度', 0.55, 1, 0.01, 2);
         spinRow(appearance, settings, 'card-width', '每个服务商栏宽度', 210, 480, 10);
-        spinRow(appearance, settings, 'card-height', '卡片高度', 210, 520, 10);
+        spinRow(appearance, settings, 'card-height', '用量卡高度', 210, 520, 10);
+        spinRow(appearance, settings, 'todo-height', '待办卡高度', 112, 360, 2);
         spinRow(appearance, settings, 'position-x', '水平位置（-1 为右上自动定位）', -1, 10000, 1);
         spinRow(appearance, settings, 'position-y', '垂直位置（-1 为右上自动定位）', -1, 10000, 1);
         page.add(appearance);
@@ -292,11 +293,13 @@ export default class AgentPulsePreferences extends ExtensionPreferences {
 
         const interaction = new Adw.PreferencesGroup({title: '桌面交互'});
         textRow(interaction, '移动与缩放',
-            '按住 Alt 拖动卡片移动，位置吸附到 40 像素桌面网格；拖动右下角 26 像素区域缩放。像素级微调请到“外观与更新”页修改水平／垂直位置。卡片没有按钮和滚动区。');
+            '按住 Alt 拖动卡片移动，位置吸附到 40 像素桌面网格；拖动右下角区域缩放。待办卡与用量卡同宽，高度可单独调整。像素级微调请到“外观与更新”页设置。');
+        textRow(interaction, '待办联动',
+            '待办卡读取科研助手的 weekly-memos.json。右侧按钮栏：+ 在按钮旁展开添加面板，面板位于输入法候选框下方；× 切换删除模式；↻ 立即同步科研助手。正常模式下点击方框完成或恢复，每行固定高度，超长文字省略显示。');
         textRow(interaction, '点击切换置顶',
-            '单击卡片在“置顶”（浮于所有窗口之上，边框高亮）与“桌面层”（位于壁纸之上、窗口之下）之间切换，状态会持久化；指针事件被卡片完整拦截，不会触发 Desktop Cube 等扩展的桌面拖拽。');
+            '单击用量卡空白处在“置顶”（浮于所有窗口之上，边框高亮）与“桌面层”（位于壁纸之上、窗口之下）之间切换，状态会持久化；待办区不切换置顶。');
         textRow(interaction, '仪表读法',
-            'Kimi 面板顶部左侧是像素小团子形象；双圆环仪表：蓝色外圈弧度表示窗口时间进度（圆头收尾带端点光点），琥珀／青绿经典仪表指针（锥形针身 + 轴心圆帽）与同色扇形面积表示已用额度，环下依次为指针色的已用百分比、蓝色的“时间余xx%”和“5H/7D M/D HH:MM”重置时间。DeepSeek 以像素鲸鱼徽标、加大中文标签（同色指示点 + 等宽数字框）和复古绿光数码字展示充值余额、赠送余额与当日估算消费，金额统一两位小数。');
+            'Kimi 面板顶部左侧是像素小团子形象；双圆环仪表：蓝色外圈弧度表示窗口时间进度（圆头收尾带端点光点），琥珀／青绿经典仪表指针（锥形针身 + 轴心圆帽）与同色扇形面积表示已用额度，环下依次为指针色的已用百分比、蓝色的“时间余xx%”和“5H/7D M/D HH:MM”重置时间。DeepSeek 以官方轮廓转换的像素鲸鱼徽标、加大中文标签（同色指示点 + 等宽数字框）和复古绿光数码字展示充值余额、赠送余额与当日估算消费，金额统一两位小数。');
         page.add(interaction);
         window.add(page);
     }

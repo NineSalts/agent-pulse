@@ -13,8 +13,9 @@ def main() -> None:
     source = Path(__file__).resolve().parent.parent
     output = source.parent
     runtime = build(source)
+    ego_runtime = build(source, uuid="agent-pulse@ninesalts")
     ego = output / "AgentPulse-EGO提交包.zip"
-    shutil.copyfile(runtime, ego)
+    shutil.copyfile(ego_runtime, ego)
 
     installer = output / "AgentPulse-Fedora45安装包.zip"
     excluded_dirs = {"dist", ".git", "__pycache__", "node_modules"}

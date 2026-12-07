@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = path => readFileSync(join(root, path), 'utf8');
-const shellFiles = ['extension.js', 'lib/card.js', 'lib/cloud.js'];
+const shellFiles = ['extension.js', 'lib/card.js', 'lib/cloud.js', 'lib/memo-store.js', 'lib/todo-card.js'];
 const runtimeFiles = [
     'extension.js', 'prefs.js', ...readdirSync(join(root, 'lib')).map(name => `lib/${name}`),
 ];
@@ -28,8 +28,10 @@ test('GNOME 51 lifecycle and widget constraints are respected statically', () =>
     for (const file of shellFiles) {
         assert.doesNotMatch(read(file), /\bvertical\s*:/, file);
         assert.doesNotMatch(read(file), /\b(?:ByteArray|Mainloop)\b/, file);
+        assert.doesNotMatch(read(file), /new\s+URL\s*\(/, file);
+        assert.doesNotMatch(read(file), /St\.ScrollPolicy/, file);
     }
-    assert.doesNotMatch(read('lib/card.js'), /St\.ScrollView|St\.Button|St\.Icon/);
+    assert.doesNotMatch(read('lib/card.js'), /St\.ScrollView|St\.Button/);
     const card = read('lib/card.js');
     assert.match(card, /Clutter\.Orientation\.VERTICAL/);
     assert.match(card, /layout_manager\.homogeneous = true/);
@@ -58,13 +60,15 @@ test('Shell and preferences processes do not import conflicting UI libraries', (
     assert.doesNotMatch(prefs, /resource:\/\/\/org\/gnome\/shell\/ui\//);
 });
 
-test('remote-only build contains no local monitors, local state or pricing', () => {
+test('local integration is limited to the shared Research Office Assistant memo', () => {
     assert.equal(existsSync(join(root, 'lib/local-data.js')), false);
     for (const file of runtimeFiles) {
         const source = read(file);
-        assert.doesNotMatch(source, /wire\.jsonl|events\.jsonl|monitor_file|monitor_directory/, file);
+        assert.doesNotMatch(source, /wire\.jsonl|events\.jsonl/, file);
         assert.doesNotMatch(source, /local-state|local-kimi|local-jsonl|pricing-json/, file);
     }
+    assert.doesNotMatch(read('lib/cloud.js'), /monitor_file|monitor_directory/);
+    assert.match(read('lib/todo-card.js'), /invoice-register.*weekly-memos\.json/s);
     const schema = read('schemas/org.gnome.shell.extensions.agent-pulse.gschema.xml');
     assert.doesNotMatch(schema, /local-state|local-kimi|local-jsonl|pricing-json/);
 });
@@ -93,4 +97,69 @@ test('cloud requests use fixed HTTPS endpoints and never persist credentials', (
     assert.match(cloud, /send_and_read_async/);
     assert.match(cloud, /MAX_RESPONSE_BYTES/);
     assert.match(cloud, /Soup\.MessageFlags\.NO_REDIRECT/);
+});
+
+test('EGO package excludes compiled schemas and validates XML without writing artifacts', () => {
+    const build = read('packaging/build.py');
+    assert.match(build, /--dry-run/);
+    assert.match(build, /def build\(source: Path, uuid: str \| None = None\)/);
+    assert.doesNotMatch(build, /runtime_files.*gschemas\.compiled/);
+    assert.equal(existsSync(join(root, 'schemas/gschemas.compiled')), false);
+    const packageSource = read('packaging/package.py');
+    assert.match(packageSource, /uuid="agent-pulse@ninesalts"/);
+});
+
+test('extension settings signals have an explicit disable-time disconnect path', () => {
+    const extension = read('extension.js');
+    assert.match(extension, /disable\(\)\s*\{\s*this\._disconnectSettings\(\)/);
+    assert.match(extension, /_disconnectSettings\(\)\s*\{[\s\S]*?this\._settings\?\.disconnect\(id\)/);
+    assert.match(extension, /this\._settingsSignals\s*=\s*\[\]/);
+});
+
+test('todo card has fixed single-line rows, shared sizing and memo interactions', () => {
+    const todo = read('lib/todo-card.js');
+    assert.match(todo, /TODO_ROW_HEIGHT\s*=\s*28/);
+    assert.match(todo, /row\.height\s*=\s*TODO_ROW_HEIGHT/);
+    assert.match(todo, /row\.clip_to_allocation\s*=\s*true/);
+    assert.match(todo, /text\.clip_to_allocation\s*=\s*true/);
+    assert.match(todo, /text\.clutter_text\.y_align\s*=\s*Clutter\.ActorAlign\.CENTER/);
+    assert.match(todo, /_actionAt\(\[x, y\]\)/);
+    assert.match(todo, /action\.type === 'add'/);
+    assert.doesNotMatch(todo, /press\.mode === 'press'[\s\S]{0,120}set_boolean\('on-top'/);
+    assert.match(todo, /Pango\.EllipsizeMode\.END/);
+    assert.match(todo, /line_wrap\s*=\s*false/);
+    assert.match(todo, /class TodoDialog/);
+    assert.match(todo, /agent-pulse-todo-popover/);
+    assert.match(todo, /get_input_panel_group\(\)/);
+    assert.match(todo, /set_child_below_sibling/);
+    assert.match(todo, /this\._openButton\.get_transformed_position\(\)/);
+    assert.match(todo, /Clutter\.KEY_Escape/);
+    assert.match(todo, /this\._store\.add\(text\)/);
+    assert.match(todo, /this\._store\.toggle\(id\)/);
+    assert.match(todo, /this\._store\.delete\(id\)/);
+    assert.match(todo, /this\._store\.refresh\(\)/);
+    assert.match(todo, /_toggleDeleteMode\(\)/);
+    assert.match(todo, /type: 'delete-mode'/);
+    assert.match(todo, /type: 'sync'/);
+    assert.doesNotMatch(todo, /agent-pulse-todo-input-row/);
+    assert.match(todo, /label\('项', 'agent-pulse-todo-count-unit'\)/);
+    assert.match(todo, /label\('待办', 'agent-pulse-todo-kind'\)/);
+    assert.match(todo, /TODO_RIGHT_SHIFT\s*=\s*8/);
+    assert.doesNotMatch(todo, /agent-pulse-todo-actions/);
+    assert.match(todo, /actionRail\.add_child\(this\._openButton\)/);
+    assert.match(todo, /main\.add_child\(actionRail\)/);
+    assert.match(todo, /actionRail\.width\s*=\s*34/);
+    assert.match(todo, /this\._list = new St\.BoxLayout\(\{[\s\S]*?orientation: Clutter\.Orientation\.VERTICAL/);
+    assert.match(todo, /this\._list = new St\.BoxLayout\(\{[\s\S]*?y_expand: true/);
+    assert.match(todo, /this\._list = new St\.BoxLayout\(\{[\s\S]*?y_align: Clutter\.ActorAlign\.START/);
+    assert.doesNotMatch(todo, /agent-pulse-todo-empty/);
+    assert.match(read('stylesheet.css'), /\.agent-pulse-todo-scroll\s*\{\s*background-color:/);
+    assert.match(todo, /syncWithUsageCard\(geometry\)/);
+    assert.match(read('schemas/org.gnome.shell.extensions.agent-pulse.gschema.xml'),
+        /name="todo-height"[\s\S]*?<default>150<\/default>/);
+    assert.match(read('stylesheet.css'), /font-family: 'Maple Mono NF CN'/);
+    assert.match(read('stylesheet.css'), /\.agent-pulse-todo-text\s*\{[\s\S]*?font-size: 14px/);
+    const logo = read('assets/deepseek.svg');
+    assert.match(logo, /shape-rendering="crispEdges"/);
+    assert.match(logo, /<rect x="0" y="16"/);
 });
