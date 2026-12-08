@@ -19,6 +19,7 @@ const MIN_TODO_HEIGHT = 112;
 const MAX_TODO_HEIGHT = 360;
 const POSITION_GRID = 40;
 const RESIZE_CORNER = 24;
+const SCROLLBAR_HIDE_DELAY = 900;
 
 function verticalBox(styleClass = '', spacing = 0) {
     return new St.Widget({
@@ -241,6 +242,7 @@ export class TodoCard {
         this._checkButtons = new Map();
         this._items = [];
         this._deleteMode = false;
+        this._scrollbarHideId = 0;
         this._interfaceSettings = new Gio.Settings({schema: 'org.gnome.desktop.interface'});
         this._interfaceSignal = this._interfaceSettings.connect('changed::color-scheme',
             () => this._applyTheme());
@@ -285,6 +287,7 @@ export class TodoCard {
             return;
         this._destroyed = true;
         this._press = null;
+        this._clearScrollbarHide();
         if (this._stageSignal)
             global.stage.disconnect(this._stageSignal);
         this._stageSignal = 0;
@@ -301,6 +304,7 @@ export class TodoCard {
         this._dialog = null;
         this.actor.destroy();
         this.actor = null;
+        this._scrollbar = null;
     }
 
     setOverviewVisible(visible) {
@@ -357,11 +361,22 @@ export class TodoCard {
             style_class: 'agent-pulse-todo-scroll',
             hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: St.PolicyType.AUTOMATIC,
+            overlay_scrollbars: true,
             x_expand: true,
             y_expand: true,
             y_align: Clutter.ActorAlign.FILL,
         });
+        this._scroll.connect('scroll-event', () => {
+            this._revealScrollbar();
+            return Clutter.EVENT_PROPAGATE;
+        });
+        this._scroll.vadjustment.connect('notify::value', () => this._revealScrollbar());
         this._scroll.set_child(this._list);
+        this._scrollbar = this._scroll.get_children().find(child =>
+            child instanceof St.ScrollBar &&
+            child.get_orientation() === Clutter.Orientation.VERTICAL);
+        if (this._scrollbar)
+            this._scrollbar.opacity = 0;
         main.add_child(this._scroll);
         const actionRail = verticalBox('agent-pulse-todo-rail', 6);
         actionRail.x_expand = false;
@@ -407,6 +422,27 @@ export class TodoCard {
         this._syncButton.connect('clicked', () => this._sync());
         actionRail.add_child(this._syncButton);
         main.add_child(actionRail);
+    }
+
+    _revealScrollbar() {
+        if (this._destroyed || !this._scrollbar)
+            return;
+        this._clearScrollbarHide();
+        this._scrollbar.opacity = 255;
+        this._scrollbarHideId = GLib.timeout_add(
+            GLib.PRIORITY_DEFAULT, SCROLLBAR_HIDE_DELAY, () => {
+                this._scrollbarHideId = 0;
+                if (!this._destroyed && this._scrollbar)
+                    this._scrollbar.opacity = 0;
+                return GLib.SOURCE_REMOVE;
+            });
+    }
+
+    _clearScrollbarHide() {
+        if (!this._scrollbarHideId)
+            return;
+        GLib.source_remove(this._scrollbarHideId);
+        this._scrollbarHideId = 0;
     }
 
     _buildResizeHandle() {

@@ -154,6 +154,18 @@ test('todo card has fixed single-line rows, shared sizing and memo interactions'
     assert.match(todo, /this\._list = new St\.BoxLayout\(\{[\s\S]*?y_align: Clutter\.ActorAlign\.START/);
     assert.doesNotMatch(todo, /agent-pulse-todo-empty/);
     assert.match(read('stylesheet.css'), /\.agent-pulse-todo-scroll\s*\{\s*background-color:/);
+    assert.match(todo, /vscrollbar_policy:\s*St\.PolicyType\.AUTOMATIC/);
+    assert.match(todo, /overlay_scrollbars:\s*true/);
+    assert.match(todo, /_scroll\.vadjustment\.connect\('notify::value', \(\) => this\._revealScrollbar\(\)\)/);
+    assert.match(todo, /GLib\.source_remove\(this\._scrollbarHideId\)/);
+    assert.match(todo, /this\._scrollbar = this\._scroll\.get_children\(\)\.find\(/);
+    assert.match(todo, /child instanceof St\.ScrollBar/);
+    assert.match(todo, /child\.get_orientation\(\) === Clutter\.Orientation\.VERTICAL/);
+    assert.doesNotMatch(todo, /get_vscroll_bar/);
+    assert.match(todo, /this\._scrollbar\.opacity = 0/);
+    assert.match(todo, /this\._scrollbar\.opacity = 255/);
+    assert.doesNotMatch(read('stylesheet.css'), /agent-pulse-todo-scroll:hover StScrollBar/);
+    assert.match(read('stylesheet.css'), /\.agent-pulse-todo-scroll StScrollBar > \.vhandle\s*\{[\s\S]*?border: 2px solid transparent;/);
     assert.match(todo, /syncWithUsageCard\(geometry\)/);
     assert.match(read('schemas/org.gnome.shell.extensions.agent-pulse.gschema.xml'),
         /name="todo-height"[\s\S]*?<default>150<\/default>/);

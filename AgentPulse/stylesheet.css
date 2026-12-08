@@ -379,6 +379,37 @@
     background-color: rgba(32, 33, 36, 0.018);
 }
 
+.agent-pulse-todo-scroll StScrollBar {
+    min-width: 7px;
+    min-height: 7px;
+    padding: 0;
+}
+
+.agent-pulse-todo-scroll StScrollBar StBin#trough {
+    background-color: transparent;
+}
+
+.agent-pulse-todo-scroll StScrollBar > .vhandle {
+    background-color: rgba(110, 168, 255, 0.52);
+    border: 2px solid transparent;
+    border-radius: 4px;
+    transition: background-color 180ms ease;
+}
+
+.agent-pulse-todo-scroll StScrollBar > .vhandle:hover,
+.agent-pulse-todo-scroll StScrollBar > .vhandle:active {
+    background-color: rgba(144, 190, 255, 0.88);
+}
+
+.agent-pulse-light .agent-pulse-todo-scroll StScrollBar > .vhandle {
+    background-color: rgba(46, 106, 224, 0.42);
+}
+
+.agent-pulse-light .agent-pulse-todo-scroll StScrollBar > .vhandle:hover,
+.agent-pulse-light .agent-pulse-todo-scroll StScrollBar > .vhandle:active {
+    background-color: rgba(46, 106, 224, 0.76);
+}
+
 .agent-pulse-todo-rail {
     width: 34px;
 }
