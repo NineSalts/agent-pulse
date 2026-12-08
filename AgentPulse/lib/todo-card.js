@@ -7,7 +7,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {MemoStore} from './memo-store.js';
-import {pendingMemoCount} from './memo.js';
+import {pendingMemoCount, sortMemoItems} from './memo.js';
 import {PROVIDER_IDS} from './usage.js';
 
 const TODO_GAP = 8;
@@ -460,6 +460,7 @@ export class TodoCard {
     _render(items) {
         if (this._destroyed)
             return;
+        items = sortMemoItems(items);
         this._count.text = String(pendingMemoCount(items));
         this._items = items;
         this._checkButtons.clear();

@@ -23,14 +23,18 @@ export function parseMemoItems(source) {
         while (ids.has(id))
             id = `${id}-copy`;
         ids.add(id);
-        items.push({id, text, completed: Boolean(entry.completed)});
+        const item = {id, text, completed: Boolean(entry.completed)};
+        if (item.completed && Number.isFinite(entry.completedAt))
+            item.completedAt = entry.completedAt;
+        items.push(item);
     }
     return items;
 }
 
 export function serializeMemoItems(items) {
-    return `${JSON.stringify(items.map(({id, text, completed}) => ({
+    return `${JSON.stringify(items.map(({id, text, completed, completedAt}) => ({
         id, text, completed,
+        ...(completed && Number.isFinite(completedAt) ? {completedAt} : {}),
     })), null, 2)}\n`;
 }
 
@@ -41,8 +45,26 @@ export function addMemoItem(items, text, id = createMemoId()) {
     return [...items, {id, text: normalized, completed: false}];
 }
 
-export function toggleMemoItem(items, id) {
-    return items.map(item => item.id === id ? {...item, completed: !item.completed} : item);
+export function toggleMemoItem(items, id, now = Date.now()) {
+    return items.map(item => {
+        if (item.id !== id)
+            return item;
+        const updated = {...item, completed: !item.completed};
+        if (updated.completed)
+            updated.completedAt = now;
+        else
+            delete updated.completedAt;
+        return updated;
+    });
+}
+
+export function sortMemoItems(items) {
+    return [...items].sort((left, right) => {
+        const statusOrder = Number(left.completed) - Number(right.completed);
+        if (statusOrder || !left.completed)
+            return statusOrder;
+        return (right.completedAt ?? 0) - (left.completedAt ?? 0);
+    });
 }
 
 export function deleteMemoItem(items, id) {

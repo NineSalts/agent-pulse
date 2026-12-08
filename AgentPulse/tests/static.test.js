@@ -136,6 +136,7 @@ test('todo card has fixed single-line rows, shared sizing and memo interactions'
     assert.match(todo, /Clutter\.KEY_Escape/);
     assert.match(todo, /this\._store\.add\(text\)/);
     assert.match(todo, /this\._store\.toggle\(id\)/);
+    assert.match(todo, /items = sortMemoItems\(items\)/);
     assert.match(todo, /this\._store\.delete\(id\)/);
     assert.match(todo, /this\._store\.refresh\(\)/);
     assert.match(todo, /_toggleDeleteMode\(\)/);
