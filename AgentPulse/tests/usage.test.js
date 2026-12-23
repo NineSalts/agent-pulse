@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+    kimiMonthlyComposition,
     parseCloudCache,
     parseCloudResponse,
     timestampToMs,
@@ -34,6 +35,22 @@ test('parses current Kimi ratio windows without adding month sub-pools', () => {
     assert.equal(data.windows[0].usedRatio, 0.25);
     assert.equal(data.windows[1].usedRatio, 0.5);
     assert.equal(data.windows.some(item => item.id === 'limit_month_code'), true);
+});
+
+test('derives Kimi monthly Coding and Agent gauge segments from total usage', () => {
+    const data = parseCloudResponse('kimi', {usages: {
+        limit_month_total: {used_ratio: 0.42, resetTime: NOW},
+        limit_month_code: {used_ratio: 0.17},
+    }});
+    const monthly = kimiMonthlyComposition(data.windows);
+    assert.equal(monthly.totalRatio, 0.42);
+    assert.equal(monthly.codingRatio, 0.17);
+    assert.ok(Math.abs(monthly.agentRatio - 0.25) < 1e-12);
+    assert.equal(monthly.resetAt, NOW);
+
+    data.windows.find(item => item.id === 'limit_month_code').usedRatio = 0.75;
+    assert.equal(kimiMonthlyComposition(data.windows).agentRatio, 0);
+    assert.equal(kimiMonthlyComposition([]), null);
 });
 
 test('merges duplicate Kimi legacy and ratio windows without losing absolute quotas', () => {

@@ -477,29 +477,52 @@
 <rect x="233.00" y="81.60" width="1.15" height="1.15" fill="#eaf7ff"/>
 <rect x="234.20" y="81.60" width="1.15" height="1.15" fill="#eaf7ff"/>
 <g>
-<circle cx="270.5" cy="130.5" r="30.0" fill="none" stroke="rgba(240,240,241,0.10)" stroke-width="7"/>
-<path d="M 270.50 100.50 A 30.0 30.0 0 1 1 256.05 156.79" fill="none" stroke="#4a90ff" stroke-width="7" stroke-linecap="round"/>
-<circle cx="256.05" cy="156.79" r="3" fill="#4a90ff"/>
-<path d="M 270.50 130.50 L 270.50 105.50 A 25.0 25.0 0 1 1 251.24 146.44 Z" fill="#fab054" fill-opacity="0.28"/>
-<polygon points="266.7,129.8 249.4,147.3 250.0,148.1 270.5,134.4" fill="#fab054"/>
-<circle cx="270.5" cy="130.5" r="4.5" fill="#fab054"/>
-<circle cx="270.5" cy="130.5" r="2" fill="rgba(240,240,241,0.30)"/>
+<circle cx="270.5" cy="111.5" r="17.0" fill="rgba(240,240,241,0.025)"/>
+<circle cx="270.5" cy="111.5" r="22.0" fill="none" stroke="rgba(240,240,241,0.09)" stroke-width="6"/>
+<path d="M 270.50 111.50 L 270.50 94.50 A 17.0 17.0 0 1 1 257.40 122.34 Z" fill="#fab054" fill-opacity="0.16"/>
+<path d="M 270.50 94.50 A 17.0 17.0 0 1 1 257.40 122.34" fill="none" stroke="#fab054" stroke-opacity="0.78" stroke-width="2"/>
+<path d="M 270.50 89.50 A 22.0 22.0 0 1 1 259.90 130.78" fill="none" stroke="#4a90ff" stroke-opacity="0.12" stroke-width="10" stroke-linecap="round"/>
+<path d="M 270.50 89.50 A 22.0 22.0 0 1 1 259.90 130.78" fill="none" stroke="#4a90ff" stroke-opacity="0.95" stroke-width="6" stroke-linecap="round"/>
+<circle cx="259.90" cy="130.78" r="4.5" fill="#4a90ff" fill-opacity="0.16"/>
+<circle cx="259.90" cy="130.78" r="2.6" fill="#4a90ff"/>
+<circle cx="270.5" cy="111.5" r="6" fill="#fab054" fill-opacity="0.10"/>
+<polygon points="271.9,107.7 256.3,122.5 257.0,123.4 274.5,110.9" fill="#fab054"/>
+<circle cx="270.5" cy="111.5" r="4.2" fill="#fab054"/>
+<circle cx="270.5" cy="111.5" r="1.7" fill="rgba(240,240,241,0.42)"/>
 </g>
-<text x="270.5" y="194.5" text-anchor="middle" filter="url(#glow-amber)"><tspan font-family="'Maple Mono NF CN', 'Noto Sans CJK SC', sans-serif" font-size="11" fill="rgba(110,168,255,0.62)">已用 </tspan><tspan font-family="'Maple Mono NF CN', monospace" font-size="24" font-weight="700" fill="#fab054">64%</tspan></text>
-<text x="270.5" y="216.5" text-anchor="middle" filter="url(#glow-blue)"><tspan font-family="'Maple Mono NF CN', 'Noto Sans CJK SC', sans-serif" font-size="11" fill="rgba(110,168,255,0.62)">时间余 </tspan><tspan font-family="'Maple Mono NF CN', monospace" font-size="16" font-weight="700" fill="#4a90ff">42%</tspan></text>
-<text x="270.5" y="232.5" font-family="'Maple Mono NF CN', monospace" font-size="9" font-weight="400" fill="rgba(240,240,241,0.55)" text-anchor="middle">5H 8/19 13:48</text>
+<text x="270.5" y="167.5" text-anchor="middle" filter="url(#glow-amber)"><tspan font-family="'Maple Mono NF CN', 'Noto Sans CJK SC', sans-serif" font-size="11" fill="rgba(110,168,255,0.62)">已用 </tspan><tspan font-family="'Maple Mono NF CN', monospace" font-size="24" font-weight="700" fill="#fab054">64%</tspan></text>
+<text x="270.5" y="189.5" text-anchor="middle" filter="url(#glow-blue)"><tspan font-family="'Maple Mono NF CN', 'Noto Sans CJK SC', sans-serif" font-size="11" fill="rgba(110,168,255,0.62)">时间余 </tspan><tspan font-family="'Maple Mono NF CN', monospace" font-size="16" font-weight="700" fill="#4a90ff">42%</tspan></text>
+<text x="270.5" y="205.5" font-family="'Maple Mono NF CN', monospace" font-size="9" font-weight="400" fill="rgba(240,240,241,0.55)" text-anchor="middle">5H 8/19 13:48</text>
 <g>
-<circle cx="381.5" cy="130.5" r="30.0" fill="none" stroke="rgba(240,240,241,0.10)" stroke-width="7"/>
-<path d="M 381.50 100.50 A 30.0 30.0 0 0 1 400.62 153.62" fill="none" stroke="#4a90ff" stroke-width="7" stroke-linecap="round"/>
-<circle cx="400.62" cy="153.62" r="3" fill="#4a90ff"/>
-<path d="M 381.50 130.50 L 381.50 105.50 A 25.0 25.0 0 0 1 398.61 148.72 Z" fill="#4fd1c5" fill-opacity="0.28"/>
-<polygon points="381.0,134.4 399.6,150.5 400.3,149.8 385.4,130.3" fill="#4fd1c5"/>
-<circle cx="381.5" cy="130.5" r="4.5" fill="#4fd1c5"/>
-<circle cx="381.5" cy="130.5" r="2" fill="rgba(240,240,241,0.30)"/>
+<circle cx="381.5" cy="111.5" r="17.0" fill="rgba(240,240,241,0.025)"/>
+<circle cx="381.5" cy="111.5" r="22.0" fill="none" stroke="rgba(240,240,241,0.09)" stroke-width="6"/>
+<path d="M 381.50 111.50 L 381.50 94.50 A 17.0 17.0 0 0 1 393.14 123.89 Z" fill="#4fd1c5" fill-opacity="0.16"/>
+<path d="M 381.50 94.50 A 17.0 17.0 0 0 1 393.14 123.89" fill="none" stroke="#4fd1c5" stroke-opacity="0.78" stroke-width="2"/>
+<path d="M 381.50 89.50 A 22.0 22.0 0 0 1 395.52 128.45" fill="none" stroke="#4a90ff" stroke-opacity="0.12" stroke-width="10" stroke-linecap="round"/>
+<path d="M 381.50 89.50 A 22.0 22.0 0 0 1 395.52 128.45" fill="none" stroke="#4a90ff" stroke-opacity="0.95" stroke-width="6" stroke-linecap="round"/>
+<circle cx="395.52" cy="128.45" r="4.5" fill="#4a90ff" fill-opacity="0.16"/>
+<circle cx="395.52" cy="128.45" r="2.6" fill="#4a90ff"/>
+<circle cx="381.5" cy="111.5" r="6" fill="#4fd1c5" fill-opacity="0.10"/>
+<polygon points="377.6,110.4 393.4,125.0 394.2,124.2 380.6,107.5" fill="#4fd1c5"/>
+<circle cx="381.5" cy="111.5" r="4.2" fill="#4fd1c5"/>
+<circle cx="381.5" cy="111.5" r="1.7" fill="rgba(240,240,241,0.42)"/>
 </g>
-<text x="381.5" y="194.5" text-anchor="middle" filter="url(#glow-teal)"><tspan font-family="'Maple Mono NF CN', 'Noto Sans CJK SC', sans-serif" font-size="11" fill="rgba(110,168,255,0.62)">已用 </tspan><tspan font-family="'Maple Mono NF CN', monospace" font-size="24" font-weight="700" fill="#4fd1c5">38%</tspan></text>
-<text x="381.5" y="216.5" text-anchor="middle" filter="url(#glow-blue)"><tspan font-family="'Maple Mono NF CN', 'Noto Sans CJK SC', sans-serif" font-size="11" fill="rgba(110,168,255,0.62)">时间余 </tspan><tspan font-family="'Maple Mono NF CN', monospace" font-size="16" font-weight="700" fill="#4a90ff">61%</tspan></text>
-<text x="381.5" y="232.5" font-family="'Maple Mono NF CN', monospace" font-size="9" font-weight="400" fill="rgba(240,240,241,0.55)" text-anchor="middle">7D 12/7 09:00</text>
+<text x="381.5" y="167.5" text-anchor="middle" filter="url(#glow-teal)"><tspan font-family="'Maple Mono NF CN', 'Noto Sans CJK SC', sans-serif" font-size="11" fill="rgba(110,168,255,0.62)">已用 </tspan><tspan font-family="'Maple Mono NF CN', monospace" font-size="24" font-weight="700" fill="#4fd1c5">38%</tspan></text>
+<text x="381.5" y="189.5" text-anchor="middle" filter="url(#glow-blue)"><tspan font-family="'Maple Mono NF CN', 'Noto Sans CJK SC', sans-serif" font-size="11" fill="rgba(110,168,255,0.62)">时间余 </tspan><tspan font-family="'Maple Mono NF CN', monospace" font-size="16" font-weight="700" fill="#4a90ff">61%</tspan></text>
+<text x="381.5" y="205.5" font-family="'Maple Mono NF CN', monospace" font-size="9" font-weight="400" fill="rgba(240,240,241,0.55)" text-anchor="middle">7D 12/7 09:00</text>
+<text x="219.0" y="229.5" font-family="'Maple Mono NF CN', 'Noto Sans CJK SC', sans-serif" font-size="9" font-weight="400" fill="rgba(240,240,241,0.60)" text-anchor="start">月度总量</text>
+<rect x="279" y="225.5" width="5" height="5" rx="2" fill="#4a90ff"/>
+<text x="288.0" y="230.5" font-family="'Maple Mono NF CN', monospace" font-size="8" font-weight="400" fill="#4a90ff" text-anchor="start">Coding 17%</text>
+<rect x="345" y="225.5" width="5" height="5" rx="2" fill="#f0f0f1"/>
+<text x="354.0" y="230.5" font-family="'Maple Mono NF CN', monospace" font-size="8" font-weight="400" fill="#f0f0f1" text-anchor="start">Agent 25%</text>
+<text x="433.0" y="231.5" font-family="'Maple Mono NF CN', monospace" font-size="14" font-weight="700" fill="#f0f0f1" text-anchor="end" filter="url(#glow-blue)">42%</text>
+<clipPath id="kimi-monthly-track"><rect x="221" y="238.5" width="210" height="8" rx="4"/></clipPath>
+<rect x="221" y="238.5" width="210" height="8" rx="4" fill="rgba(240,240,241,0.10)"/>
+<g clip-path="url(#kimi-monthly-track)">
+<rect x="221" y="238.5" width="35.70" height="8" fill="#4a90ff"/>
+<rect x="256.70" y="238.5" width="52.50" height="8" fill="#f5f7ff"/>
+</g>
+<rect x="221" y="238.5" width="210" height="8" rx="4" fill="none" stroke="rgba(240,240,241,0.16)" stroke-width="0.6"/>
 <rect x="454" y="37" width="240" height="230" rx="12" fill="rgba(255,255,255,0.045)" stroke="rgba(255,255,255,0.07)"/>
 <text x="463.0" y="52.0" font-family="'Maple Mono NF CN', 'Noto Sans CJK SC', sans-serif" font-size="12" font-weight="600" fill="#f0f0f1" text-anchor="start">DeepSeek</text>
 <text x="685.0" y="52.0" font-family="'Maple Mono NF CN', 'Noto Sans CJK SC', sans-serif" font-size="9" font-weight="400" fill="rgba(240,240,241,0.65)" text-anchor="end">13:47</text>

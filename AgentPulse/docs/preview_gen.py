@@ -72,12 +72,26 @@ def text(x, y, content, size, fill, family=SANS, weight="400", anchor="start", g
             f'{esc(content)}</text>')
 
 
-def dial(cx, cy, ratio, time_left, needle):
-    r = DIAL / 2 - 8
+def dial(cx, cy, ratio, time_left, needle, size=DIAL):
+    r = size / 2 - 8
     parts = ['<g>']
+    parts.append(f'<circle cx="{cx}" cy="{cy}" r="{r - 5}" '
+                 f'fill="rgba(240,240,241,0.025)"/>')
     parts.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" '
-                 f'stroke="rgba(240,240,241,0.10)" stroke-width="7"/>')
-    # Blue outer arc = window time progress.
+                 f'stroke="rgba(240,240,241,0.09)" stroke-width="6"/>')
+    used_end = -math.pi / 2 + math.tau * ratio
+    if ratio > 0:
+        ux2 = cx + math.cos(-math.pi / 2) * (r - 5)
+        uy2 = cy + math.sin(-math.pi / 2) * (r - 5)
+        ux3 = cx + math.cos(used_end) * (r - 5)
+        uy3 = cy + math.sin(used_end) * (r - 5)
+        large = 1 if ratio > 0.5 else 0
+        parts.append(f'<path d="M {cx:.2f} {cy:.2f} L {ux2:.2f} {uy2:.2f} '
+                     f'A {r - 5} {r - 5} 0 {large} 1 {ux3:.2f} {uy3:.2f} Z" '
+                     f'fill="{needle}" fill-opacity="0.16"/>')
+        parts.append(f'<path d="M {ux2:.2f} {uy2:.2f} '
+                     f'A {r - 5} {r - 5} 0 {large} 1 {ux3:.2f} {uy3:.2f}" '
+                     f'fill="none" stroke="{needle}" stroke-opacity="0.78" stroke-width="2"/>')
     elapsed = 1 - time_left
     if elapsed > 0:
         start = -math.pi / 2
@@ -85,26 +99,17 @@ def dial(cx, cy, ratio, time_left, needle):
         large = 1 if elapsed > 0.5 else 0
         x1, y1 = cx + math.cos(start) * r, cy + math.sin(start) * r
         x2, y2 = cx + math.cos(end) * r, cy + math.sin(end) * r
-        parts.append(f'<path d="M {x1:.2f} {y1:.2f} A {r} {r} 0 {large} 1 {x2:.2f} {y2:.2f}" '
-                     f'fill="none" stroke="{BLUE}" stroke-width="7" stroke-linecap="round"/>')
-        parts.append(f'<circle cx="{x2:.2f}" cy="{y2:.2f}" r="3" fill="{BLUE}"/>')
-    # Used quota = coloured sector + needle, so its share is easy to read.
-    used_end = -math.pi / 2 + math.tau * ratio
-    if ratio > 0:
-        ux1, uy1 = cx, cy
-        ux2 = cx + math.cos(-math.pi / 2) * (r - 5)
-        uy2 = cy + math.sin(-math.pi / 2) * (r - 5)
-        ux3 = cx + math.cos(used_end) * (r - 5)
-        uy3 = cy + math.sin(used_end) * (r - 5)
-        large = 1 if ratio > 0.5 else 0
-        parts.append(f'<path d="M {ux1:.2f} {uy1:.2f} L {ux2:.2f} {uy2:.2f} '
-                     f'A {r - 5} {r - 5} 0 {large} 1 {ux3:.2f} {uy3:.2f} Z" '
-                     f'fill="{needle}" fill-opacity="0.28"/>')
-    a = used_end
-    dx, dy = math.cos(a), math.sin(a)
+        arc = f'M {x1:.2f} {y1:.2f} A {r} {r} 0 {large} 1 {x2:.2f} {y2:.2f}'
+        parts.append(f'<path d="{arc}" fill="none" stroke="{BLUE}" stroke-opacity="0.12" '
+                     f'stroke-width="10" stroke-linecap="round"/>')
+        parts.append(f'<path d="{arc}" fill="none" stroke="{BLUE}" stroke-opacity="0.95" '
+                     f'stroke-width="6" stroke-linecap="round"/>')
+        parts.append(f'<circle cx="{x2:.2f}" cy="{y2:.2f}" r="4.5" fill="{BLUE}" fill-opacity="0.16"/>')
+        parts.append(f'<circle cx="{x2:.2f}" cy="{y2:.2f}" r="2.6" fill="{BLUE}"/>')
+    dx, dy = math.cos(used_end), math.sin(used_end)
     px, py = -dy, dx
-    tip, base_half, tip_half = r - 3, 3.0, 0.5
-    bx, by = cx + dx * 2.5, cy + dy * 2.5
+    tip, base_half, tip_half = r - 4, 2.1, 0.55
+    bx, by = cx - dx * 3.5, cy - dy * 3.5
     pts = [
         (bx + px * base_half, by + py * base_half),
         (cx + dx * tip + px * tip_half, cy + dy * tip + py * tip_half),
@@ -112,9 +117,10 @@ def dial(cx, cy, ratio, time_left, needle):
         (bx - px * base_half, by - py * base_half),
     ]
     path = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    parts.append(f'<circle cx="{cx}" cy="{cy}" r="6" fill="{needle}" fill-opacity="0.10"/>')
     parts.append(f'<polygon points="{path}" fill="{needle}"/>')
-    parts.append(f'<circle cx="{cx}" cy="{cy}" r="4.5" fill="{needle}"/>')
-    parts.append(f'<circle cx="{cx}" cy="{cy}" r="2" fill="rgba(240,240,241,0.30)"/>')
+    parts.append(f'<circle cx="{cx}" cy="{cy}" r="4.2" fill="{needle}"/>')
+    parts.append(f'<circle cx="{cx}" cy="{cy}" r="1.7" fill="rgba(240,240,241,0.42)"/>')
     parts.append('</g>')
     return "\n".join(parts)
 
@@ -210,6 +216,24 @@ def progress(x, y, width, ratio):
     ])
 
 
+def monthly_progress(x, y, width, total, coding):
+    parts = [
+        f'<clipPath id="kimi-monthly-track"><rect x="{x + 2}" y="{y}" '
+        f'width="{width - 4}" height="8" rx="4"/></clipPath>',
+        f'<rect x="{x + 2}" y="{y}" width="{width - 4}" height="8" rx="4" '
+        f'fill="rgba(240,240,241,0.10)"/>',
+        '<g clip-path="url(#kimi-monthly-track)">',
+        f'<rect x="{x + 2}" y="{y}" width="{(width - 4) * coding:.2f}" height="8" '
+        f'fill="{BLUE}"/>',
+        f'<rect x="{x + 2 + (width - 4) * coding:.2f}" y="{y}" '
+        f'width="{(width - 4) * (total - coding):.2f}" height="8" fill="#f5f7ff"/>',
+        '</g>',
+        f'<rect x="{x + 2}" y="{y}" width="{width - 4}" height="8" rx="4" '
+        f'fill="none" stroke="rgba(240,240,241,0.16)" stroke-width="0.6"/>',
+    ]
+    return "\n".join(parts)
+
+
 def build(phase=0.0, dialog_open=False):
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="900" height="480" '
              'viewBox="0 0 900 480">']
@@ -269,28 +293,41 @@ def build(phase=0.0, dialog_open=False):
 
         if index == 0:
             col_w = inner_w / 2
-            dial_block = DIAL + 2 + 30 + 2 + 22 + 2 + 15
+            dial_size = DIAL - 16
+            dial_block = dial_size + 2 + 30 + 2 + 22 + 2 + 15
+            monthly_block = 34
             parts.append(kimi_blob(inner_x, cloud_y, phase))
-            dial_top = cloud_y + max(0, (cloud_h - dial_block) / 2 + 6)
+            dial_top = cloud_y + max(0, (cloud_h - dial_block - monthly_block - 4) / 2 + 6)
             for i, (ratio, left, needle, tag, reset, glow) in enumerate([
                     (0.64, 0.42, NEEDLE_AMBER, "5H", "8/19 13:48", "glow-amber"),
                     (0.38, 0.61, NEEDLE_TEAL, "7D", "12/7 09:00", "glow-teal")]):
                 cx = inner_x + i * col_w + col_w / 2
-                parts.append(dial(cx, dial_top + DIAL / 2, ratio, left, needle))
+                parts.append(dial(cx, dial_top + dial_size / 2, ratio, left, needle, dial_size))
                 parts.append(
-                    f'<text x="{cx:.1f}" y="{dial_top + DIAL + 26:.1f}" text-anchor="middle" '
+                    f'<text x="{cx:.1f}" y="{dial_top + dial_size + 26:.1f}" text-anchor="middle" '
                     f'filter="url(#{glow})">'
                     f'<tspan font-family="{SANS}" font-size="11" fill="rgba(110,168,255,0.62)">已用 </tspan>'
                     f'<tspan font-family="{MONO}" font-size="24" font-weight="700" fill="{needle}">'
                     f'{round(ratio * 100)}%</tspan></text>')
                 parts.append(
-                    f'<text x="{cx:.1f}" y="{dial_top + DIAL + 48:.1f}" text-anchor="middle" '
+                    f'<text x="{cx:.1f}" y="{dial_top + dial_size + 48:.1f}" text-anchor="middle" '
                     f'filter="url(#glow-blue)">'
                     f'<tspan font-family="{SANS}" font-size="11" fill="rgba(110,168,255,0.62)">时间余 </tspan>'
                     f'<tspan font-family="{MONO}" font-size="16" font-weight="700" fill="{BLUE}">'
                     f'{round(left * 100)}%</tspan></text>')
-                parts.append(text(cx, dial_top + DIAL + 64, f"{tag} {reset}", 9,
+                parts.append(text(cx, dial_top + dial_size + 64, f"{tag} {reset}", 9,
                                   "rgba(240,240,241,0.55)", MONO, "400", "middle"))
+            monthly_top = dial_top + dial_block + 4
+            parts.append(text(inner_x + 4, monthly_top + 11, "月度总量", 9, MUTED, SANS))
+            parts.append(f'<rect x="{inner_x + 64}" y="{monthly_top + 7}" width="5" height="5" '
+                         f'rx="2" fill="{BLUE}"/>')
+            parts.append(text(inner_x + 73, monthly_top + 12, "Coding 17%", 8, BLUE, MONO))
+            parts.append(f'<rect x="{inner_x + 130}" y="{monthly_top + 7}" width="5" height="5" '
+                         f'rx="2" fill="{FG}"/>')
+            parts.append(text(inner_x + 139, monthly_top + 12, "Agent 25%", 8, FG, MONO))
+            parts.append(text(inner_x + inner_w - 4, monthly_top + 13, "42%", 14, FG,
+                              MONO, "700", "end", "glow-blue"))
+            parts.append(monthly_progress(inner_x + 4, monthly_top + 20, inner_w - 8, 0.42, 0.17))
         elif index == 1:
             pad_x, pad_y = 9, 7
             parts.append(whale(inner_x, cloud_y, phase))

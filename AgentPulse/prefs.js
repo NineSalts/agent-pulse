@@ -113,6 +113,50 @@ export default class AgentPulsePreferences extends ExtensionPreferences {
         });
         spinRow(updates, settings, 'refresh-seconds', '云端刷新间隔（秒）', 30, 3600, 30);
         page.add(updates);
+
+        const integration = new Adw.PreferencesGroup({
+            title: '科研助手待办联动',
+            description: '与科研办公助手选择同一个 weekly-memos.json 文件。路径修改后立即切换监听，无需重启扩展。',
+        });
+        const memoRow = new Adw.ActionRow({
+            title: '共享备忘录文件',
+            subtitle: '留空使用系统默认路径；也可在下方选择科研助手 roa_data 中的 JSON 文件。',
+        });
+        const memoEntry = new Gtk.Entry({
+            text: settings.get_string('memo-file'),
+            hexpand: true,
+            valign: Gtk.Align.CENTER,
+            width_chars: 32,
+        });
+        const memoChoose = new Gtk.Button({label: '选择', valign: Gtk.Align.CENTER});
+        const memoSave = new Gtk.Button({label: '应用', valign: Gtk.Align.CENTER});
+        memoSave.add_css_class('suggested-action');
+        const applyMemoPath = () => {
+            settings.set_string('memo-file', memoEntry.text.trim());
+            memoRow.subtitle = '共享路径已应用，桌面待办会立即同步。';
+        };
+        memoEntry.connect('activate', applyMemoPath);
+        memoSave.connect('clicked', applyMemoPath);
+        memoChoose.connect('clicked', async () => {
+            const dialog = new Gtk.FileDialog({title: '选择共享备忘录 JSON 文件'});
+            dialog.initial_name = 'weekly-memos.json';
+            try {
+                const file = await dialog.save(window, cancellable);
+                const path = file?.get_path();
+                if (path) {
+                    memoEntry.text = path;
+                    applyMemoPath();
+                }
+            } catch {
+                if (!cancellable.is_cancelled())
+                    memoRow.subtitle = '未更改共享文件路径。';
+            }
+        });
+        memoRow.add_suffix(memoEntry);
+        memoRow.add_suffix(memoChoose);
+        memoRow.add_suffix(memoSave);
+        integration.add(memoRow);
+        page.add(integration);
         window.add(page);
     }
 
@@ -295,7 +339,7 @@ export default class AgentPulsePreferences extends ExtensionPreferences {
         textRow(interaction, '移动与缩放',
             '按住 Alt 拖动卡片移动，位置吸附到 40 像素桌面网格；拖动右下角区域缩放。待办卡与用量卡同宽，高度可单独调整。像素级微调请到“外观与更新”页设置。');
         textRow(interaction, '待办联动',
-            '待办卡读取科研助手的 weekly-memos.json。右侧按钮栏：+ 在按钮旁展开添加面板，面板位于输入法候选框下方；× 切换删除模式；↻ 立即同步科研助手。正常模式下点击方框完成或恢复，未完成事项在前，已完成事项按完成时间倒序排列；每行固定高度，超长文字省略显示。');
+            '待办卡与科研助手共用可在“外观与更新”页配置的 weekly-memos.json。右侧按钮栏：+ 在按钮旁展开添加面板，面板位于输入法候选框下方；× 切换删除模式；↻ 立即同步科研助手。正常模式下点击方框完成或恢复，未完成事项在前，已完成事项按完成时间倒序排列；每行固定高度，超长文字省略显示。');
         textRow(interaction, '点击切换置顶',
             '单击用量卡空白处在“置顶”（浮于所有窗口之上，边框高亮）与“桌面层”（位于壁纸之上、窗口之下）之间切换，状态会持久化；待办区不切换置顶。');
         textRow(interaction, '仪表读法',

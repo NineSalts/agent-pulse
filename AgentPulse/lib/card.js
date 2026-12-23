@@ -7,7 +7,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {PROVIDER_IDS, PROVIDER_NAMES} from './usage.js';
+import {kimiMonthlyComposition, PROVIDER_IDS, PROVIDER_NAMES, quotaRatio} from './usage.js';
 
 const MIN_COLUMN_WIDTH = 210;
 const MAX_COLUMN_WIDTH = 480;
@@ -245,15 +245,6 @@ function formatDialReset(window) {
     return `${dialTag(window)} ${date.getMonth() + 1}/${date.getDate()} ${formatTime(window.resetAt)}`;
 }
 
-function quotaRatio(window) {
-    let ratio = window.usedRatio;
-    if (ratio === null && window.limit > 0 && window.used !== null)
-        ratio = window.used / window.limit;
-    if (ratio === null && window.limit > 0 && window.remaining !== null)
-        ratio = 1 - window.remaining / window.limit;
-    return ratio === null ? null : Math.max(0, Math.min(1, ratio));
-}
-
 function quotaDetail(window, ratio) {
     if (window.remaining !== null && window.limit !== null)
         return `剩余 ${formatTokens(window.remaining)} / ${formatTokens(window.limit)}`;
@@ -294,6 +285,21 @@ function dialTag(window) {
     return window.label;
 }
 
+function roundedRectPath(context, x, y, width, height, radius) {
+    const r = Math.min(radius, width / 2, height / 2);
+    context.newPath();
+    context.moveTo(x + r, y);
+    context.lineTo(x + width - r, y);
+    context.arc(x + width - r, y + r, r, -Math.PI / 2, 0);
+    context.lineTo(x + width, y + height - r);
+    context.arc(x + width - r, y + height - r, r, 0, Math.PI / 2);
+    context.lineTo(x + r, y + height);
+    context.arc(x + r, y + height - r, r, Math.PI / 2, Math.PI);
+    context.lineTo(x, y + r);
+    context.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
+    context.closePath();
+}
+
 function createDial(window, needleIndex, size = DIAL_SIZE) {
     const ratio = quotaRatio(window);
     const timeLeft = timeLeftRatio(window);
@@ -316,32 +322,50 @@ function createDial(window, needleIndex, size = DIAL_SIZE) {
         const centerX = width / 2;
         const centerY = height / 2;
         const radius = Math.max(1, Math.min(width, height) / 2 - 8);
-        context.setLineWidth(7);
-        context.setSourceRGBA(red, green, blue, 0.10);
+        context.setSourceRGBA(red, green, blue, 0.025);
+        context.arc(centerX, centerY, Math.max(1, radius - 5), 0, TAU);
+        context.fill();
+        context.setLineWidth(6);
+        context.setSourceRGBA(red, green, blue, 0.09);
         context.arc(centerX, centerY, radius, 0, TAU);
         context.stroke();
-        // Used quota is now a coloured sector plus the needle, so its share is
-        // readable at a glance. The blue outer arc is the window's time progress.
         if (ratio !== null && ratio > 0) {
             const usedAngle = -Math.PI / 2 + TAU * ratio;
-            context.setSourceRGBA(needle[0] / 255, needle[1] / 255, needle[2] / 255, 0.28);
+            const usedRadius = Math.max(1, radius - 5);
+            context.setSourceRGBA(needle[0] / 255, needle[1] / 255, needle[2] / 255, 0.16);
             context.moveTo(centerX, centerY);
-            context.arc(centerX, centerY, Math.max(1, radius - 5), -Math.PI / 2, usedAngle);
+            context.arc(centerX, centerY, usedRadius, -Math.PI / 2, usedAngle);
             context.closePath();
             context.fill();
+            context.setLineWidth(2);
+            context.setSourceRGBA(needle[0] / 255, needle[1] / 255, needle[2] / 255, 0.78);
+            context.arc(centerX, centerY, usedRadius, -Math.PI / 2, usedAngle);
+            context.stroke();
         }
         if (timeLeft !== null) {
             const elapsed = 1 - timeLeft;
             if (elapsed > 0) {
                 const endAngle = -Math.PI / 2 + TAU * elapsed;
+                const endX = centerX + Math.cos(endAngle) * radius;
+                const endY = centerY + Math.sin(endAngle) * radius;
                 context.setLineCap(Cairo.LINE_CAP_ROUND);
-                context.setLineWidth(7);
+                context.setLineWidth(10);
+                context.setSourceRGBA(KIMI_ARC_COLOR[0] / 255, KIMI_ARC_COLOR[1] / 255,
+                    KIMI_ARC_COLOR[2] / 255, 0.12);
+                context.arc(centerX, centerY, radius, -Math.PI / 2, endAngle);
+                context.stroke();
+                context.setLineWidth(6);
                 context.setSourceRGBA(KIMI_ARC_COLOR[0] / 255, KIMI_ARC_COLOR[1] / 255,
                     KIMI_ARC_COLOR[2] / 255, 0.95);
                 context.arc(centerX, centerY, radius, -Math.PI / 2, endAngle);
                 context.stroke();
-                context.arc(centerX + Math.cos(endAngle) * radius,
-                    centerY + Math.sin(endAngle) * radius, 3, 0, TAU);
+                context.setSourceRGBA(KIMI_ARC_COLOR[0] / 255, KIMI_ARC_COLOR[1] / 255,
+                    KIMI_ARC_COLOR[2] / 255, 0.16);
+                context.arc(endX, endY, 4.5, 0, TAU);
+                context.fill();
+                context.setSourceRGBA(KIMI_ARC_COLOR[0] / 255, KIMI_ARC_COLOR[1] / 255,
+                    KIMI_ARC_COLOR[2] / 255, 0.98);
+                context.arc(endX, endY, 2.6, 0, TAU);
                 context.fill();
                 context.setLineCap(Cairo.LINE_CAP_BUTT);
             }
@@ -352,11 +376,14 @@ function createDial(window, needleIndex, size = DIAL_SIZE) {
             const dirY = Math.sin(angle);
             const perpX = -dirY;
             const perpY = dirX;
-            const tip = radius - 3;
-            const baseHalf = 3.0;
-            const tipHalf = 0.5;
-            const baseX = centerX + dirX * 2.5;
-            const baseY = centerY + dirY * 2.5;
+            const tip = radius - 4;
+            const baseHalf = 2.1;
+            const tipHalf = 0.55;
+            const baseX = centerX - dirX * 3.5;
+            const baseY = centerY - dirY * 3.5;
+            context.setSourceRGBA(needle[0] / 255, needle[1] / 255, needle[2] / 255, 0.10);
+            context.arc(centerX, centerY, 6, 0, TAU);
+            context.fill();
             context.setSourceRGBA(needle[0] / 255, needle[1] / 255, needle[2] / 255, 0.98);
             context.moveTo(baseX + perpX * baseHalf, baseY + perpY * baseHalf);
             context.lineTo(centerX + dirX * tip + perpX * tipHalf,
@@ -366,10 +393,10 @@ function createDial(window, needleIndex, size = DIAL_SIZE) {
             context.lineTo(baseX - perpX * baseHalf, baseY - perpY * baseHalf);
             context.closePath();
             context.fill();
-            context.arc(centerX, centerY, 4.5, 0, TAU);
+            context.arc(centerX, centerY, 4.2, 0, TAU);
             context.fill();
-            context.setSourceRGBA(red, green, blue, 0.30);
-            context.arc(centerX, centerY, 2, 0, TAU);
+            context.setSourceRGBA(red, green, blue, 0.42);
+            context.arc(centerX, centerY, 1.7, 0, TAU);
             context.fill();
         }
     });
@@ -1075,6 +1102,82 @@ export class AgentCard {
         container.add_child(line);
     }
 
+    _addKimiMonthlyGauge(container, windows) {
+        const monthly = kimiMonthlyComposition(windows);
+        if (!monthly)
+            return false;
+        const box = verticalBox('agent-pulse-kimi-monthly', 4);
+        const head = horizontalBox('agent-pulse-kimi-monthly-head', 5);
+        head.add_child(label('月度总量', 'agent-pulse-kimi-monthly-title'));
+        head.add_child(new St.Widget({x_expand: true}));
+        for (const [name, ratio, styleClass] of [
+            ['Coding', monthly.codingRatio, 'agent-pulse-kimi-monthly-coding'],
+            ['Agent', monthly.agentRatio, 'agent-pulse-kimi-monthly-agent'],
+        ]) {
+            const item = horizontalBox('agent-pulse-kimi-monthly-legend', 4);
+            const swatch = new St.Widget({
+                style_class: `agent-pulse-kimi-monthly-swatch ${styleClass}`,
+                width: 5,
+                height: 5,
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            item.add_child(swatch);
+            item.add_child(label(`${name} ${Math.round(ratio * 100)}%`, styleClass));
+            head.add_child(item);
+        }
+        head.add_child(label(`${Math.round(monthly.totalRatio * 100)}%`,
+            'agent-pulse-kimi-monthly-total'));
+        box.add_child(head);
+
+        const drawing = new St.DrawingArea({
+            style_class: 'agent-pulse-kimi-monthly-track',
+            x_expand: true,
+            height: 12,
+        });
+        drawing.connect('repaint', area => {
+            const [width, height] = area.get_surface_size();
+            if (width <= 4 || height < 8)
+                return;
+            const context = area.get_context();
+            const foreground = area.get_theme_node().get_foreground_color();
+            const red = foreground.red / 255;
+            const green = foreground.green / 255;
+            const blue = foreground.blue / 255;
+            const x = 2;
+            const y = (height - 8) / 2;
+            const barWidth = width - 4;
+            const barHeight = 8;
+            roundedRectPath(context, x, y, barWidth, barHeight, 4);
+            context.setSourceRGBA(red, green, blue, 0.10);
+            context.fill();
+
+            context.save();
+            roundedRectPath(context, x, y, barWidth, barHeight, 4);
+            context.clip();
+            if (monthly.codingRatio > 0) {
+                context.setSourceRGBA(KIMI_ARC_COLOR[0] / 255, KIMI_ARC_COLOR[1] / 255,
+                    KIMI_ARC_COLOR[2] / 255, 0.98);
+                context.rectangle(x, y, barWidth * monthly.codingRatio, barHeight);
+                context.fill();
+            }
+            if (monthly.agentRatio > 0) {
+                context.setSourceRGBA(0.96, 0.97, 1, 0.96);
+                context.rectangle(x + barWidth * monthly.codingRatio, y,
+                    barWidth * monthly.agentRatio, barHeight);
+                context.fill();
+            }
+            context.restore();
+
+            roundedRectPath(context, x, y, barWidth, barHeight, 4);
+            context.setSourceRGBA(red, green, blue, 0.16);
+            context.setLineWidth(0.6);
+            context.stroke();
+        });
+        box.add_child(drawing);
+        container.add_child(box);
+        return true;
+    }
+
     _addPrimaryQuota(row, window) {
         const ratio = quotaRatio(window);
         const hero = horizontalBox('agent-pulse-primary-metric', 10);
@@ -1282,7 +1385,11 @@ export class AgentCard {
                 this._addDialRow(content, dialWindows,
                     extraWindows.length > 0 ? Math.max(40, dialSize - 16) : dialSize,
                     gap, fonts);
-                this._addExtraWindowsLine(content, extraWindows);
+                const monthlyAdded = this._addKimiMonthlyGauge(content, extraWindows);
+                this._addExtraWindowsLine(content, monthlyAdded
+                    ? extraWindows.filter(window =>
+                        !['limit_month_total', 'limit_month_code'].includes(window.id))
+                    : extraWindows);
             }
         }
     }

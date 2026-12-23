@@ -81,6 +81,32 @@ function normalizeRatio(value) {
     return null;
 }
 
+export function quotaRatio(window) {
+    let ratio = window.usedRatio;
+    if (ratio === null && window.limit > 0 && window.used !== null)
+        ratio = window.used / window.limit;
+    if (ratio === null && window.limit > 0 && window.remaining !== null)
+        ratio = 1 - window.remaining / window.limit;
+    return ratio === null ? null : Math.max(0, Math.min(1, ratio));
+}
+
+export function kimiMonthlyComposition(windows) {
+    const totalWindow = windows.find(window => window.id === 'limit_month_total');
+    if (!totalWindow)
+        return null;
+    const totalRatio = quotaRatio(totalWindow);
+    if (totalRatio === null)
+        return null;
+    const codingWindow = windows.find(window => window.id === 'limit_month_code');
+    const codingRatio = Math.min(totalRatio, codingWindow ? quotaRatio(codingWindow) ?? 0 : 0);
+    return {
+        totalRatio,
+        codingRatio,
+        agentRatio: totalRatio - codingRatio,
+        resetAt: totalWindow.resetAt,
+    };
+}
+
 function normalizeWindow(id, label, source) {
     if (!source || typeof source !== 'object')
         return null;

@@ -69,7 +69,10 @@ test('local integration is limited to the shared Research Office Assistant memo'
     }
     assert.doesNotMatch(read('lib/cloud.js'), /monitor_file|monitor_directory/);
     assert.match(read('lib/todo-card.js'), /invoice-register.*weekly-memos\.json/s);
+    assert.match(read('lib/todo-card.js'), /changed::memo-file/);
+    assert.match(read('lib/todo-card.js'), /_startMemoStore\(\)/);
     const schema = read('schemas/org.gnome.shell.extensions.agent-pulse.gschema.xml');
+    assert.match(schema, /name="memo-file" type="s"/);
     assert.doesNotMatch(schema, /local-state|local-kimi|local-jsonl|pricing-json/);
 });
 

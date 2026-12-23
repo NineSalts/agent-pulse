@@ -233,6 +233,8 @@ class TodoDialog {
 export class TodoCard {
     constructor(settings, path = null) {
         this._settings = settings;
+        this._explicitMemoPath = path;
+        this._store = null;
         this._overviewVisible = false;
         this._onTop = settings.get_boolean('on-top');
         this._usageGeometry = null;
@@ -269,13 +271,7 @@ export class TodoCard {
         this._stageSignal = global.stage.connect('captured-event',
             (_stage, event) => this._handleCapturedEvent(event));
         this._connectSettings();
-        this._store = new MemoStore(path ?? GLib.build_filenamev([
-            GLib.get_user_data_dir(), 'invoice-register', 'weekly-memos.json',
-        ]), {
-            onUpdate: items => this._render(items),
-            onError: () => Main.notify('Agent Pulse', '备忘录同步失败'),
-        });
-        this._store.start();
+        this._startMemoStore();
         this._applyLayer();
         this._applyTheme();
         this._applyGeometry();
@@ -298,7 +294,8 @@ export class TodoCard {
             this._settings.disconnect(id);
         this._settingsSignals = [];
         this._interfaceSettings.disconnect(this._interfaceSignal);
-        this._store.destroy();
+        this._store?.destroy();
+        this._store = null;
         this._checkButtons.clear();
         this._dialog.destroy();
         this._dialog = null;
@@ -561,7 +558,27 @@ export class TodoCard {
         }
     }
 
+    _memoFilePath() {
+        return this._explicitMemoPath || this._settings.get_string('memo-file') ||
+            GLib.build_filenamev([
+                GLib.get_user_data_dir(), 'invoice-register', 'weekly-memos.json',
+            ]);
+    }
+
+    _startMemoStore() {
+        this._store?.destroy();
+        this._store = new MemoStore(this._memoFilePath(), {
+            onUpdate: items => this._render(items),
+            onError: () => Main.notify('Agent Pulse', '备忘录同步失败'),
+        });
+        this._store.start();
+    }
+
     _connectSettings() {
+        this._settingsSignals.push(this._settings.connect('changed::memo-file', () => {
+            if (!this._explicitMemoPath)
+                this._startMemoStore();
+        }));
         for (const key of ['card-visible', 'on-top', 'theme', 'opacity', 'todo-height']) {
             this._settingsSignals.push(this._settings.connect(`changed::${key}`, () => {
                 if (key === 'card-visible')
