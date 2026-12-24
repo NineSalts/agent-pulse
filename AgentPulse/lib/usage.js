@@ -126,17 +126,14 @@ function normalizeWindow(id, label, source) {
 
 const KIMI_WINDOW_LABELS = Object.freeze({
     limit_5h: '5 小时额度',
-    limit_7d: '7 天额度',
     limit_month_total: '月度总额度',
     limit_month_code: '月度 Coding 组成',
 });
 
 function appendKimiWindow(windows, window) {
-    const sameWeek = (left, right) =>
-        [left.id, right.id].every(id => ['usage', 'limit_7d'].includes(id)) &&
-        left.resetAt !== null && right.resetAt !== null &&
-        Math.abs(left.resetAt - right.resetAt) <= 2000;
-    const index = windows.findIndex(item => item.id === window.id || sameWeek(item, window));
+    if (window.id === 'usage' || window.id === 'limit_7d')
+        return;
+    const index = windows.findIndex(item => item.id === window.id);
     if (index < 0) {
         windows.push(window);
         return;
@@ -145,12 +142,9 @@ function appendKimiWindow(windows, window) {
     const current = windows[index];
     const preferred = window.usedRatio !== null ? window : current;
     const fallback = preferred === window ? current : window;
-    const weekly = current.id === 'limit_7d' || window.id === 'limit_7d';
     windows[index] = {
         ...fallback,
         ...preferred,
-        id: weekly ? 'limit_7d' : preferred.id,
-        label: weekly && sameWeek(current, window) ? '7 天额度' : preferred.label,
         limit: preferred.limit ?? fallback.limit,
         used: preferred.used ?? fallback.used,
         remaining: preferred.remaining ?? fallback.remaining,

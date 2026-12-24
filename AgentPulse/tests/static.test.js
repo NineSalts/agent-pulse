@@ -45,6 +45,29 @@ test('GNOME 51 lifecycle and widget constraints are respected statically', () =>
     assert.doesNotMatch(cloud, /timeout_add_seconds\(GLib\.PRIORITY_LOW, 60,/);
 });
 
+test('Kimi keeps monthly and five-hour dials without a weekly gauge or monthly bar', () => {
+    const card = read('lib/card.js');
+    assert.match(card, /\[monthlyWindow, \.\.\.\(fiveHourWindow \? \[fiveHourWindow\] : \[\]\)\]/);
+    assert.match(card, /monthly && index === 0 \? monthly : null/);
+    assert.match(card, /angle: segmentEndAngle, ratio: segmentRatio, color: segmentColor/);
+    assert.match(card, /context\.showText\(text\)/);
+    assert.match(card, /const canvasWidth = size \+ \(monthly \? 32 : 0\)/);
+    assert.match(card, /const canvasHeight = size \+ 16/);
+    assert.match(card, /context\.setLineCap\(monthly \? Cairo\.LINE_CAP_BUTT : Cairo\.LINE_CAP_ROUND\)/);
+    assert.match(card, /const tip = radius - 7/);
+    assert.match(card, /context\.fillPreserve\(\)/);
+    assert.match(card, /context\.setSourceRGBA\(0\.035, 0\.045, 0\.065, 0\.82\)/);
+    assert.doesNotMatch(card, /agent-pulse-kimi-monthly-composition/);
+    assert.match(card, /monthlyTimeLeftRatio\(window\)/);
+    assert.match(card, /const timeElapsed = timeLeft === null \? null : 1 - timeLeft/);
+    assert.match(card, /const pointerRatio = timeElapsed \?\? ratio/);
+    assert.match(card, /label\(monthly \? '月度已用' : '5H已用',/);
+    assert.match(card, /const reset = formatReset\(window\.resetAt\)/);
+    assert.match(card, /label\('时间余', 'agent-pulse-dial-caption-small'\)/);
+    assert.doesNotMatch(card, /_addKimiMonthlyGauge|agent-pulse-kimi-monthly-track/);
+    assert.doesNotMatch(card, /formatDialReset/);
+});
+
 test('card dragging requires Alt and snaps to the desktop grid', () => {
     const card = read('lib/card.js');
     assert.match(card, /Clutter\.ModifierType\.MOD1_MASK/);

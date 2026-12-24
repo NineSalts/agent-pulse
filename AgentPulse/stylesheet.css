@@ -74,12 +74,7 @@
 }
 
 .agent-pulse-dial-caption-small {
-    color: rgba(110, 168, 255, 0.62);
     font-size: 11px;
-}
-
-.agent-pulse-light .agent-pulse-dial-caption-small {
-    color: rgba(46, 106, 224, 0.62);
 }
 
 .agent-pulse-dial-time {
@@ -114,57 +109,6 @@
 
 .agent-pulse-light .agent-pulse-extra-window {
     color: rgba(32, 33, 36, 0.55);
-}
-
-.agent-pulse-kimi-monthly {
-    padding: 2px 4px 0;
-}
-
-.agent-pulse-kimi-monthly-title {
-    color: rgba(240, 240, 241, 0.58);
-    font-size: 9px;
-}
-
-.agent-pulse-light .agent-pulse-kimi-monthly-title {
-    color: rgba(32, 33, 36, 0.58);
-}
-
-.agent-pulse-kimi-monthly-legend {
-    font-family: monospace;
-    font-size: 8px;
-}
-
-.agent-pulse-kimi-monthly-swatch {
-    border-radius: 2px;
-}
-
-.agent-pulse-kimi-monthly-coding {
-    color: #4a90ff;
-}
-
-.agent-pulse-kimi-monthly-agent {
-    color: #f0f0f1;
-}
-
-.agent-pulse-kimi-monthly-swatch.agent-pulse-kimi-monthly-coding {
-    background-color: #4a90ff;
-}
-
-.agent-pulse-kimi-monthly-swatch.agent-pulse-kimi-monthly-agent {
-    background-color: #f0f0f1;
-}
-
-.agent-pulse-kimi-monthly-total {
-    color: #f0f0f1;
-    font-family: monospace;
-    font-size: 14px;
-    font-weight: 700;
-    text-shadow: 0 0 7px rgba(74, 144, 255, 0.32);
-}
-
-.agent-pulse-light .agent-pulse-kimi-monthly-total {
-    color: #202124;
-    text-shadow: none;
 }
 
 .agent-pulse-muted {

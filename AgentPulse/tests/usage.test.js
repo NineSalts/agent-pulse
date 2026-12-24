@@ -11,18 +11,17 @@ import {
 
 const NOW = Date.parse('2026-12-01T08:00:00Z');
 
-test('parses legacy Kimi absolute quotas and window durations', () => {
+test('parses Kimi absolute quotas and ignores legacy weekly usage', () => {
     const data = parseCloudResponse('kimi', {
         usage: {limit: 100, used: 25, remaining: 75, resetTime: NOW},
         limits: [{window: {duration: 300}, detail: {limit: 1000, used: 200, remaining: 800}}],
     });
-    assert.equal(data.windows.length, 2);
-    assert.equal(data.windows[0].remaining, 75);
-    assert.equal(data.windows[1].label, '5 小时请求额度');
-    assert.equal(data.windows[1].used, 200);
+    assert.equal(data.windows.length, 1);
+    assert.equal(data.windows[0].label, '5 小时请求额度');
+    assert.equal(data.windows[0].used, 200);
 });
 
-test('parses current Kimi ratio windows without adding month sub-pools', () => {
+test('parses current Kimi ratio windows without exposing weekly usage', () => {
     const data = parseCloudResponse('kimi', {
         usages: {
             limit_5h: {used_ratio: 0.25, resetTime: NOW},
@@ -31,9 +30,9 @@ test('parses current Kimi ratio windows without adding month sub-pools', () => {
             limit_month_code: {used_ratio: 0.2},
         },
     });
-    assert.equal(data.windows.length, 4);
+    assert.equal(data.windows.length, 3);
     assert.equal(data.windows[0].usedRatio, 0.25);
-    assert.equal(data.windows[1].usedRatio, 0.5);
+    assert.equal(data.windows.some(item => item.id === 'limit_7d'), false);
     assert.equal(data.windows.some(item => item.id === 'limit_month_code'), true);
 });
 
@@ -53,7 +52,7 @@ test('derives Kimi monthly Coding and Agent gauge segments from total usage', ()
     assert.equal(kimiMonthlyComposition([]), null);
 });
 
-test('merges duplicate Kimi legacy and ratio windows without losing absolute quotas', () => {
+test('merges duplicate Kimi ratio windows while discarding weekly usage', () => {
     const data = parseCloudResponse('kimi', {
         usage: {limit: 100, used: 46, remaining: 54, resetTime: NOW + 355},
         limits: [{window: {duration: 300}, detail: {
@@ -64,13 +63,11 @@ test('merges duplicate Kimi legacy and ratio windows without losing absolute quo
             limit_7d: {used_ratio: 0.4591, reset_time: NOW},
         },
     });
-    assert.equal(data.windows.length, 2);
+    assert.equal(data.windows.length, 1);
     const fiveHour = data.windows.find(item => item.id === 'limit_5h');
-    const weekly = data.windows.find(item => item.id === 'limit_7d');
     assert.equal(fiveHour.limit, 100);
     assert.equal(fiveHour.usedRatio, 0.2555);
-    assert.equal(weekly.remaining, 54);
-    assert.equal(weekly.usedRatio, 0.4591);
+    assert.equal(data.windows.some(item => item.id === 'limit_7d'), false);
 });
 
 test('rejects unknown Kimi response structures', () => {
