@@ -57,6 +57,11 @@ test('Kimi keeps monthly and five-hour dials without a weekly gauge or monthly b
     assert.match(card, /const tip = radius - 7/);
     assert.match(card, /context\.fillPreserve\(\)/);
     assert.match(card, /context\.setSourceRGBA\(0\.035, 0\.045, 0\.065, 0\.82\)/);
+    assert.match(card, /centerX \+ dirX \* \(radius - 3\)/);
+    assert.match(card, /centerX \+ dirX \* \(radius \+ 4\)/);
+    assert.match(card, /context\.setLineWidth\(5\)/);
+    assert.match(card, /context\.strokePreserve\(\)/);
+    assert.match(card, /const labelDistance = radius \+ 4 \+ clearance/);
     assert.doesNotMatch(card, /agent-pulse-kimi-monthly-composition/);
     assert.match(card, /monthlyTimeLeftRatio\(window\)/);
     assert.match(card, /const timeElapsed = timeLeft === null \? null : 1 - timeLeft/);

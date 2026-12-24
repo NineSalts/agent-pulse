@@ -151,15 +151,19 @@ def dial(cx, cy, ratio, time_left, needle, size=DIAL, monthly=None):
     for angle, segment_ratio, color in markers:
         dx, dy = math.cos(angle), math.sin(angle)
         px, py = -dy, dx
-        x1, y1 = cx + dx * (r - 2), cy + dy * (r - 2)
-        x2, y2 = cx + dx * (r + 2), cy + dy * (r + 2)
+        x1, y1 = cx + dx * (r - 3), cy + dy * (r - 3)
+        x2, y2 = cx + dx * (r + 4), cy + dy * (r + 4)
         parts.append(f'<line x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" '
-                     f'stroke="{color}" stroke-width="2.5" stroke-linecap="round"/>')
+                     f'stroke="rgba(9,11,17,0.92)" stroke-width="5" stroke-linecap="round"/>')
+        parts.append(f'<line x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" '
+                     f'stroke="{color}" stroke-width="3" stroke-linecap="round"/>')
         content = f"{round(segment_ratio * 100)}%"
         font_size = max(8, min(10, r * 0.34))
         label_width = len(content) * font_size * 0.6
-        label_x = cx + dx * (r + 9) - px * 7
-        label_y = cy + dy * (r + 9) - py * 7 + font_size / 2
+        clearance = abs(dx) * label_width / 2 + abs(dy) * font_size / 2
+        label_distance = r + 4 + clearance
+        label_x = cx + dx * label_distance - px * 7
+        label_y = cy + dy * label_distance - py * 7 + font_size / 2
         half_width = size / 2 + (16 if monthly is not None else 0)
         half_height = size / 2 + 8
         label_x = max(cx - half_width + label_width / 2 + 2,

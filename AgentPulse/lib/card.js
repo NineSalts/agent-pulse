@@ -424,11 +424,14 @@ function createDial(window, needleIndex, size = DIAL_SIZE, monthly = null) {
             const perpX = -dirY;
             const perpY = dirX;
             const [markerRed, markerGreen, markerBlue] = marker.color;
-            context.setSourceRGBA(markerRed / 255, markerGreen / 255, markerBlue / 255, 0.98);
             context.setLineCap(Cairo.LINE_CAP_ROUND);
-            context.setLineWidth(2.5);
-            context.moveTo(centerX + dirX * (radius - 2), centerY + dirY * (radius - 2));
-            context.lineTo(centerX + dirX * (radius + 2), centerY + dirY * (radius + 2));
+            context.moveTo(centerX + dirX * (radius - 3), centerY + dirY * (radius - 3));
+            context.lineTo(centerX + dirX * (radius + 4), centerY + dirY * (radius + 4));
+            context.setSourceRGBA(0.035, 0.045, 0.065, 0.92);
+            context.setLineWidth(5);
+            context.strokePreserve();
+            context.setSourceRGBA(markerRed / 255, markerGreen / 255, markerBlue / 255, 0.98);
+            context.setLineWidth(3);
             context.stroke();
             context.setLineCap(Cairo.LINE_CAP_BUTT);
 
@@ -436,8 +439,11 @@ function createDial(window, needleIndex, size = DIAL_SIZE, monthly = null) {
             context.selectFontFace('monospace', Cairo.FONT_SLANT_NORMAL, Cairo.FONT_WEIGHT_BOLD);
             context.setFontSize(Math.max(8, Math.min(10, radius * 0.34)));
             const extents = context.textExtents(text);
-            const labelX = centerX + dirX * (radius + 9) - perpX * 7;
-            const labelY = centerY + dirY * (radius + 9) - perpY * 7;
+            const clearance = Math.abs(dirX) * extents.width / 2 +
+                Math.abs(dirY) * extents.height / 2;
+            const labelDistance = radius + 4 + clearance;
+            const labelX = centerX + dirX * labelDistance - perpX * 7;
+            const labelY = centerY + dirY * labelDistance - perpY * 7;
             const textX = Math.max(2, Math.min(width - extents.width - 2,
                 labelX - extents.width / 2));
             const textY = Math.max(extents.height + 1, Math.min(height - 2,
