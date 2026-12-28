@@ -44,8 +44,8 @@ test('adds trimmed tasks without mutating the loaded list', () => {
     const original = [{id: 'one', text: '原待办', completed: false}];
     const updated = addMemoItem(original, '  新待办  ', 'fixed-id');
     assert.deepEqual(updated, [
-        ...original,
         {id: 'fixed-id', text: '新待办', completed: false},
+        ...original,
     ]);
     assert.equal(original.length, 1);
     assert.strictEqual(addMemoItem(original, '   '), original);

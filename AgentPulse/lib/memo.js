@@ -42,7 +42,7 @@ export function addMemoItem(items, text, id = createMemoId()) {
     const normalized = text.trim().slice(0, MAX_MEMO_LENGTH);
     if (!normalized)
         return items;
-    return [...items, {id, text: normalized, completed: false}];
+    return [{id, text: normalized, completed: false}, ...items];
 }
 
 export function toggleMemoItem(items, id, now = Date.now()) {
