@@ -56,6 +56,7 @@ function label(text, styleClass = '', expand = false) {
 class TodoDialog {
     constructor({onSubmit}) {
         this._onSubmit = onSubmit;
+        this._editingId = null;
         this._destroyed = false;
         this.actor = new St.Widget({
             style_class: 'agent-pulse-todo-popover',
@@ -79,7 +80,8 @@ class TodoDialog {
         this._panel.add_style_class_name('agent-pulse-dialog-panel');
         this.actor.add_child(this._panel);
 
-        this._panel.add_child(label('添加待办', 'agent-pulse-dialog-title'));
+        this._title = label('添加待办', 'agent-pulse-dialog-title');
+        this._panel.add_child(this._title);
         this._entry = new St.Entry({
             style_class: 'agent-pulse-todo-input agent-pulse-dialog-input',
             hint_text: '输入待办内容',
@@ -108,7 +110,7 @@ class TodoDialog {
             }),
             x_expand: true,
         });
-        const cancel = new St.Button({
+        this._cancelButton = new St.Button({
             label: '取消',
             style_class: 'agent-pulse-dialog-button agent-pulse-dialog-cancel',
             reactive: true,
@@ -116,7 +118,7 @@ class TodoDialog {
             x_expand: true,
             accessible_name: '取消添加待办',
         });
-        cancel.connect('clicked', () => this.close());
+        this._cancelButton.connect('clicked', () => this.close());
         this._submitButton = new St.Button({
             label: '添加',
             style_class: 'agent-pulse-dialog-button agent-pulse-dialog-submit',
@@ -126,7 +128,7 @@ class TodoDialog {
             accessible_name: '确认添加待办',
         });
         this._submitButton.connect('clicked', () => this._submit());
-        actions.add_child(cancel);
+        actions.add_child(this._cancelButton);
         actions.add_child(this._submitButton);
         this._panel.add_child(actions);
 
@@ -149,10 +151,16 @@ class TodoDialog {
         return this.actor.visible;
     }
 
-    open(anchor) {
+    open(anchor, item = null) {
         if (this._destroyed)
             return;
-        this._entry.text = '';
+        this._editingId = item?.id ?? null;
+        this._title.text = item ? '编辑待办' : '添加待办';
+        this._entry.text = item?.text ?? '';
+        this._entry.hint_text = item ? '修改待办内容' : '输入待办内容';
+        this._cancelButton.accessible_name = item ? '取消编辑待办' : '取消添加待办';
+        this._submitButton.label = item ? '保存' : '添加';
+        this._submitButton.accessible_name = item ? '保存待办修改' : '确认添加待办';
         this._entry.sensitive = true;
         this._submitButton.sensitive = true;
         this.actor.set_size(TODO_DIALOG_WIDTH, TODO_DIALOG_HEIGHT);
@@ -208,7 +216,9 @@ class TodoDialog {
         this.actor.destroy();
         this.actor = null;
         this._panel = null;
+        this._title = null;
         this._entry = null;
+        this._cancelButton = null;
         this._submitButton = null;
     }
 
@@ -216,10 +226,11 @@ class TodoDialog {
         const text = this._entry.text.trim();
         if (!text || !this._submitButton.sensitive)
             return;
+        const editingId = this._editingId;
         this._submitButton.sensitive = false;
         this._entry.sensitive = false;
         try {
-            if (await this._onSubmit(text))
+            if (await this._onSubmit(text, editingId))
                 this.close();
         } finally {
             if (!this._destroyed) {
@@ -241,9 +252,9 @@ export class TodoCard {
         this._press = null;
         this._destroyed = false;
         this._settingsSignals = [];
-        this._checkButtons = new Map();
+        this._itemButtons = new Map();
         this._items = [];
-        this._deleteMode = false;
+        this._editMode = false;
         this._scrollbarHideId = 0;
         this._interfaceSettings = new Gio.Settings({schema: 'org.gnome.desktop.interface'});
         this._interfaceSignal = this._interfaceSettings.connect('changed::color-scheme',
@@ -259,7 +270,9 @@ export class TodoCard {
         });
         this._buildBody();
         this._buildResizeHandle();
-        this._dialog = new TodoDialog({onSubmit: text => this._add(text)});
+        this._dialog = new TodoDialog({
+            onSubmit: (text, id) => id === null ? this._add(text) : this._edit(id, text),
+        });
         Main.layoutManager.uiGroup.add_child(this._dialog.actor);
         Main.layoutManager.uiGroup.set_child_below_sibling(
             this._dialog.actor, global.compositor.get_input_panel_group());
@@ -296,7 +309,7 @@ export class TodoCard {
         this._interfaceSettings.disconnect(this._interfaceSignal);
         this._store?.destroy();
         this._store = null;
-        this._checkButtons.clear();
+        this._itemButtons.clear();
         this._dialog.destroy();
         this._dialog = null;
         this.actor.destroy();
@@ -392,19 +405,19 @@ export class TodoCard {
         });
         this._openButton.connect('clicked', () => this._openDialog());
         actionRail.add_child(this._openButton);
-        this._deleteModeButton = new St.Button({
-            label: '×',
-            style_class: 'agent-pulse-todo-add agent-pulse-todo-delete-mode',
+        this._editModeButton = new St.Button({
+            label: '✎',
+            style_class: 'agent-pulse-todo-add agent-pulse-todo-edit-mode',
             reactive: true,
             can_focus: true,
             width: 26,
             height: 26,
             x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.START,
-            accessible_name: '切换删除模式',
+            accessible_name: '切换编辑模式',
         });
-        this._deleteModeButton.connect('clicked', () => this._toggleDeleteMode());
-        actionRail.add_child(this._deleteModeButton);
+        this._editModeButton.connect('clicked', () => this._toggleEditMode());
+        actionRail.add_child(this._editModeButton);
         this._syncButton = new St.Button({
             label: '↻',
             style_class: 'agent-pulse-todo-add agent-pulse-todo-sync',
@@ -460,7 +473,7 @@ export class TodoCard {
         items = sortMemoItems(items);
         this._count.text = String(pendingMemoCount(items));
         this._items = items;
-        this._checkButtons.clear();
+        this._itemButtons.clear();
         this._list.destroy_all_children();
         if (items.length === 0)
             return;
@@ -469,10 +482,10 @@ export class TodoCard {
             row.x_expand = true;
             row.height = TODO_ROW_HEIGHT;
             row.clip_to_allocation = true;
-            const action = this._deleteMode ? 'delete' : 'toggle';
+            const action = this._editMode ? 'delete' : 'toggle';
             const check = new St.Button({
-                label: this._deleteMode ? '×' : item.completed ? '✓' : '',
-                style_class: this._deleteMode
+                label: this._editMode ? '×' : item.completed ? '✓' : '',
+                style_class: this._editMode
                     ? 'agent-pulse-todo-check agent-pulse-todo-delete'
                     : item.completed
                         ? 'agent-pulse-todo-check agent-pulse-todo-checked'
@@ -482,13 +495,13 @@ export class TodoCard {
                 width: 18,
                 height: 18,
                 y_align: Clutter.ActorAlign.CENTER,
-                accessible_name: this._deleteMode
+                accessible_name: this._editMode
                     ? `删除待办：${item.text}`
                     : item.completed ? `恢复待办：${item.text}` : `完成待办：${item.text}`,
             });
             check.connect('clicked', () => action === 'delete'
                 ? this._delete(item.id) : this._toggle(item.id));
-            this._checkButtons.set(check, {type: action, id: item.id});
+            this._itemButtons.set(check, {type: action, id: item.id});
             row.add_child(check);
             const text = label(item.text, item.completed
                 ? 'agent-pulse-todo-text agent-pulse-todo-completed'
@@ -500,7 +513,23 @@ export class TodoCard {
             text.clutter_text.single_line_mode = true;
             text.clutter_text.line_wrap = false;
             text.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-            row.add_child(text);
+            if (this._editMode) {
+                const edit = new St.Button({
+                    style_class: 'agent-pulse-todo-edit',
+                    reactive: true,
+                    can_focus: true,
+                    x_expand: true,
+                    height: TODO_ROW_HEIGHT,
+                    y_align: Clutter.ActorAlign.CENTER,
+                    accessible_name: `编辑待办：${item.text}`,
+                });
+                edit.set_child(text);
+                edit.connect('clicked', () => this._openDialog(item, edit));
+                this._itemButtons.set(edit, {type: 'edit', id: item.id, anchor: edit});
+                row.add_child(edit);
+            } else {
+                row.add_child(text);
+            }
             this._list.add_child(row);
         }
     }
@@ -514,12 +543,21 @@ export class TodoCard {
         }
     }
 
-    _openDialog() {
+    _openDialog(item = null, anchor = this._openButton) {
         if (this._destroyed)
             return;
-        const [x, y] = this._openButton.get_transformed_position();
-        const [width, height] = this._openButton.get_transformed_size();
-        this._dialog.open({x, y, width, height});
+        const [x, y] = anchor.get_transformed_position();
+        const [width, height] = anchor.get_transformed_size();
+        this._dialog.open({x, y, width, height}, item);
+    }
+
+    async _edit(id, text) {
+        try {
+            await this._store.edit(id, text);
+            return true;
+        } catch {
+            return false;
+        }
     }
 
     async _toggle(id) {
@@ -536,12 +574,13 @@ export class TodoCard {
         }
     }
 
-    _toggleDeleteMode() {
-        this._deleteMode = !this._deleteMode;
-        if (this._deleteMode)
-            this._deleteModeButton.add_style_class_name('agent-pulse-delete-mode-active');
+    _toggleEditMode() {
+        this._dialog.close();
+        this._editMode = !this._editMode;
+        if (this._editMode)
+            this._editModeButton.add_style_class_name('agent-pulse-edit-mode-active');
         else
-            this._deleteModeButton.remove_style_class_name('agent-pulse-delete-mode-active');
+            this._editModeButton.remove_style_class_name('agent-pulse-edit-mode-active');
         this._render(this._items);
     }
 
@@ -776,8 +815,12 @@ export class TodoCard {
                     this._toggle(action.id);
                 else if (action.type === 'delete')
                     this._delete(action.id);
-                else if (action.type === 'delete-mode')
-                    this._toggleDeleteMode();
+                else if (action.type === 'edit') {
+                    const item = this._items.find(item => item.id === action.id);
+                    if (item)
+                        this._openDialog(item, action.anchor);
+                } else if (action.type === 'edit-mode')
+                    this._toggleEditMode();
                 else if (action.type === 'sync')
                     this._sync();
             }
@@ -793,10 +836,10 @@ export class TodoCard {
     _actionAt([x, y]) {
         const candidates = [
             [this._openButton, {type: 'add'}],
-            [this._deleteModeButton, {type: 'delete-mode'}],
+            [this._editModeButton, {type: 'edit-mode'}],
             [this._syncButton, {type: 'sync'}],
         ];
-        for (const [button, action] of this._checkButtons)
+        for (const [button, action] of this._itemButtons)
             candidates.push([button, action]);
         for (const [actor, action] of candidates) {
             if (!actor.visible)

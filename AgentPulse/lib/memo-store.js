@@ -1,7 +1,14 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
-import {addMemoItem, deleteMemoItem, parseMemoItems, serializeMemoItems, toggleMemoItem} from './memo.js';
+import {
+    addMemoItem,
+    deleteMemoItem,
+    editMemoItem,
+    parseMemoItems,
+    serializeMemoItems,
+    toggleMemoItem,
+} from './memo.js';
 
 function loadContents(file, cancellable) {
     return new Promise((resolve, reject) => {
@@ -68,6 +75,13 @@ export class MemoStore {
     add(text) {
         return this._enqueue(async () => {
             const items = addMemoItem(await this._read(), text);
+            await this._write(items);
+        });
+    }
+
+    edit(id, text) {
+        return this._enqueue(async () => {
+            const items = editMemoItem(await this._read(), id, text);
             await this._write(items);
         });
     }

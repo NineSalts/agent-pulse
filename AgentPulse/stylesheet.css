@@ -549,16 +549,33 @@
     color: #204fa9;
 }
 
-.agent-pulse-todo-add.agent-pulse-delete-mode-active {
-    background-color: rgba(255, 107, 107, 0.24);
-    border-color: rgba(255, 107, 107, 0.70);
-    color: #ffb3b3;
+.agent-pulse-todo-add.agent-pulse-edit-mode-active {
+    background-color: rgba(74, 144, 255, 0.34);
+    border-color: rgba(110, 168, 255, 0.75);
+    color: #dce9ff;
 }
 
-.agent-pulse-light .agent-pulse-todo-add.agent-pulse-delete-mode-active {
-    background-color: rgba(210, 60, 60, 0.14);
-    border-color: rgba(210, 60, 60, 0.50);
-    color: #c53c3c;
+.agent-pulse-light .agent-pulse-todo-add.agent-pulse-edit-mode-active {
+    background-color: rgba(46, 106, 224, 0.20);
+    border-color: rgba(46, 106, 224, 0.55);
+    color: #204fa9;
+}
+
+.agent-pulse-todo-edit {
+    background-color: transparent;
+    border: 0;
+    border-radius: 5px;
+    padding: 0;
+}
+
+.agent-pulse-todo-edit:hover,
+.agent-pulse-todo-edit:focus {
+    background-color: rgba(74, 144, 255, 0.12);
+}
+
+.agent-pulse-light .agent-pulse-todo-edit:hover,
+.agent-pulse-light .agent-pulse-todo-edit:focus {
+    background-color: rgba(46, 106, 224, 0.10);
 }
 
 .agent-pulse-todo-popover {

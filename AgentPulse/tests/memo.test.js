@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
     addMemoItem,
     deleteMemoItem,
+    editMemoItem,
     parseMemoItems,
     pendingMemoCount,
     serializeMemoItems,
@@ -50,6 +51,22 @@ test('adds trimmed tasks without mutating the loaded list', () => {
     assert.equal(original.length, 1);
     assert.strictEqual(addMemoItem(original, '   '), original);
     assert.equal(addMemoItem([], 'x'.repeat(600), 'long')[0].text.length, 500);
+});
+
+test('edits only the selected memo and preserves its completion state', () => {
+    const original = [
+        {id: 'one', text: '原文', completed: true, completedAt: 1200},
+        {id: 'two', text: '不变', completed: false},
+    ];
+    const updated = editMemoItem(original, 'one', '  修改后  ');
+    assert.deepEqual(updated, [
+        {id: 'one', text: '修改后', completed: true, completedAt: 1200},
+        original[1],
+    ]);
+    assert.equal(original[0].text, '原文');
+    assert.strictEqual(editMemoItem(original, 'one', '   '), original);
+    assert.equal(editMemoItem(original, 'one', 'x'.repeat(600))[0].text.length, 500);
+    assert.deepEqual(editMemoItem(original, 'missing', '修改'), original);
 });
 
 test('records completion time when toggling and removes it when restoring', () => {

@@ -45,6 +45,13 @@ export function addMemoItem(items, text, id = createMemoId()) {
     return [{id, text: normalized, completed: false}, ...items];
 }
 
+export function editMemoItem(items, id, text) {
+    const normalized = text.trim().slice(0, MAX_MEMO_LENGTH);
+    if (!normalized)
+        return items;
+    return items.map(item => item.id === id ? {...item, text: normalized} : item);
+}
+
 export function toggleMemoItem(items, id, now = Date.now()) {
     return items.map(item => {
         if (item.id !== id)
